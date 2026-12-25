@@ -175,6 +175,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
 
 /* AI box */
 .ai{background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:13px;padding:12px 14px;margin-top:10px;}
+.msg.ai{background:none;border:none;padding:0;margin-top:0;border-radius:0;}
 .ai .ail{font-size:12.5px;color:var(--accent2);font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
 .mdx{font-size:14px;line-height:1.7;color:var(--text);}
 .mdx ul{padding-left:18px;margin:4px 0;} .mdx li{margin:2px 0;}
@@ -312,6 +313,30 @@ details[open] summary::after{content:" ▴";}
 .updbar span{flex:1;min-width:0;}
 .updbar button{border:none;border-radius:9px;padding:8px 13px;font-weight:600;font-size:13px;cursor:pointer;}
 .updbar .go{background:var(--hero-gold,#EFCB7E);color:#1B1405;} .updbar .x{background:none;color:#fff;font-size:18px;padding:4px 8px;}
+.gl{border-bottom:1.5px dotted currentColor;cursor:help;}
+.gl:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:3px;}
+.glpop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:420px;background:var(--card);border:1px solid var(--accent-line);border-radius:16px;padding:14px 16px;z-index:300;box-shadow:var(--shadow);animation:glin .22s ease-out;font-size:14px;line-height:1.65;color:var(--text);}
+@keyframes glin{from{opacity:0;transform:translate(-50%,12px);}to{opacity:1;transform:translate(-50%,0);}}
+.glh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:15.5px;}
+.glh .sheetx{position:static;}
+.glx{margin-top:8px;padding:9px 11px;background:var(--bg3);border-radius:10px;font-size:13.5px;}
+.glx span{display:block;font-size:12px;font-weight:700;color:var(--accent2);margin-bottom:2px;}
+.lcats{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin:0 -2px 6px;scrollbar-width:none;}
+.lcats button{flex-shrink:0;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;font-weight:600;padding:7px 12px;border-radius:20px;cursor:pointer;font-family:inherit;}
+.lcats button.on{background:var(--accent);color:var(--on-accent);border-color:transparent;}
+.lq{border:1px solid var(--border);border-radius:13px;padding:0 14px;margin-bottom:8px;background:var(--card);}
+.lq summary{padding:13px 0;font-weight:600;font-size:14.5px;cursor:pointer;line-height:1.5;}
+.lq[open] summary{color:var(--accent2);}
+.lq[open]{padding-bottom:14px;}
+.learnbtn{display:flex;gap:12px;align-items:center;text-align:left;width:100%;max-width:360px;margin:18px auto 0;padding:13px 15px;background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:14px;color:var(--text);cursor:pointer;font-family:inherit;font-size:14.5px;line-height:1.45;}
+.learnbtn>span:first-child{font-size:26px;}
+.follow{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 0 38px;}
+.follow button{border:1px solid var(--accent-line);background:var(--accent-bg);color:var(--accent2);font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:18px;cursor:pointer;font-family:inherit;}
+.feecard{margin-top:12px;border:1px solid var(--accent-line);background:var(--card);border-radius:14px;padding:12px 14px 8px;}
+.fch{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:14.5px;margin-bottom:4px;}
+.fch label{font-size:12.5px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:6px;}
+.fch input{width:96px;padding:6px 8px;font-size:13.5px;text-align:right;}
+.fnotes{font-size:13px;line-height:1.6;color:var(--text2);border-top:1px solid var(--border);padding:9px 0 4px;display:flex;flex-direction:column;gap:5px;}
 .imp{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:12px;margin-bottom:10px;}
 </style>
 </head>
@@ -327,9 +352,10 @@ details[open] summary::after{content:" ▴";}
    ข้อมูลเก็บในเบราว์เซอร์ (localStorage) · AI ผ่าน Claude API
 ═══════════════════════════════════════════════════════ */
 
-const APP_VERSION="2026.11.18.1"; // เปลี่ยนทุกครั้งที่อัปไฟล์ใหม่ — ใช้ตรวจว่ามีเวอร์ชันใหม่
+const APP_VERSION="2026.12.25.1"; // เปลี่ยนทุกครั้งที่อัปไฟล์ใหม่ — ใช้ตรวจว่ามีเวอร์ชันใหม่
 const MODEL="claude-sonnet-5-5";
-const PRICE={in:2,out:10,search:0.01};   // USD ต่อ 1M token / ต่อการค้น 1 ครั้ง
+const PRICE={in:2,out:10,search:0.01};   // USD ต่อ 1M token / ต่อการค้น 1 ครั้ง (Sonnet 5.5)
+const PRICES={"claude-haiku-5-5":{in:0.1,out:0.5,search:0.01}}; // Haiku 5.5 (prompt ≤100K token) ตรวจ ธ.ค. 2569
 const THB_RATE=35;                          // บาทต่อดอลลาร์ (ประมาณ)
 const SEARCH_TOOL={type:"web_search_20250305",name:"web_search",max_uses:3};
 const CACHE_DAYS=7, DRIFT=5, STALE_DAYS=45;
@@ -345,7 +371,7 @@ const K={
   holdings:"fp2_holdings",info:"fp2_fundinfo",settings:"fp2_settings",usage:"fp2_usage",
   check:"fp2_check",chat:"fp2_chat",starter:"fp2_starter",migrated:"fp2_migrated",sellers:"fp2_sellers",tx:"fp3_tx",hist:"fp3_hist"
 };
-const DEFAULT_SETTINGS={theme:"dark",budget:200,reviewMonths:6,lastReview:null,lossAlert:10,taxRate:10,chatSearch:false,checkSearch:false,myBrokers:[],income:0};
+const DEFAULT_SETTINGS={theme:"dark",budget:200,reviewMonths:6,lastReview:null,lossAlert:10,taxRate:10,chatSearch:false,checkSearch:false,friend:true,myBrokers:[],income:0};
 const getSettings=()=>({...DEFAULT_SETTINGS,...LS.get(K.settings,{})});
 const setSettings=p=>LS.set(K.settings,{...getSettings(),...p});
 
@@ -395,9 +421,10 @@ const targetAlloc=()=>MODELS[(getProfile()||{}).model]||MODELS.moderate;
 const profileLabel=()=>MODEL_LABEL[(getProfile()||{}).model]||"ปานกลาง";
 
 /* ════════════ USAGE / COST ════════════ */
-function costOf(u){
+function costOf(u,model){
+  const P=PRICES[model]||PRICE;
   const inTok=(u.input_tokens||0), outTok=(u.output_tokens||0), s=(u.searches||0);
-  const usd=inTok*PRICE.in/1e6+outTok*PRICE.out/1e6+s*PRICE.search;
+  const usd=inTok*P.in/1e6+outTok*P.out/1e6+s*P.search;
   return {usd,thb:usd*THB_RATE,searches:s,inTok,outTok};
 }
 function monthUsage(){const u=LS.get(K.usage,null);return u&&u.month===monthKey()?u:{month:monthKey(),thb:0,calls:0,searches:0};}
@@ -406,7 +433,7 @@ const costTxt=c=>c?("≈ ฿"+(c.thb<1?c.thb.toFixed(2):c.thb.toFixed(1))+(c.sea
 
 /* ════════════ CLAUDE API ════════════ */
 function getKey(){return LS.get(K.key,"")||"";}
-async function callClaude({system,messages,max_tokens=1500,search=false}){
+async function callClaude({system,messages,max_tokens=1500,search=false,model=MODEL}){
   const key=getKey();
   if(!key)throw new Error("NO_KEY");
   const s=getSettings();
@@ -414,7 +441,7 @@ async function callClaude({system,messages,max_tokens=1500,search=false}){
   let msgs=messages.slice(), texts=[];
   const tot={input_tokens:0,output_tokens:0,searches:0};
   for(let round=0;round<4;round++){
-    const body={model:MODEL,max_tokens,messages:msgs};
+    const body={model,max_tokens,messages:msgs};
     if(system)body.system=system;
     if(search)body.tools=[SEARCH_TOOL];
     const res=await fetch("https://api.anthropic.com/v1/messages",{
@@ -432,7 +459,7 @@ async function callClaude({system,messages,max_tokens=1500,search=false}){
     if(data.stop_reason==="pause_turn"){msgs=msgs.concat([{role:"assistant",content:data.content}]);continue;}
     break;
   }
-  const cost=costOf(tot);addUsage(cost);
+  const cost=costOf(tot,model);addUsage(cost);
   return {text:texts.join(""),cost};
 }
 function aiError(e){
@@ -832,8 +859,8 @@ function migrate(){
 
 /* ════════════ APP SHELL ════════════ */
 let state={tab:"home",homeTab:"overview",chatBusy:false,rbExtra:0};
-const TABS=[["home","🏠","พอร์ต"],["funds","🔍","กองทุน"],["ai","🤖","ถาม AI"],["plan","🎯","วางแผน"],["settings","⚙️","ตั้งค่า"]];
-const TITLES={home:["พอร์ตของฉัน","ภาพรวม สุขภาพ และรายการ"],funds:["คลังกองทุน","ค้นหาและเปรียบเทียบ ข้อมูล ก.ล.ต."],ai:["ที่ปรึกษา AI","ถามได้ทุกเรื่องการลงทุน"],plan:["วางแผน","เป้าหมาย DCA และภาษี"],settings:["ตั้งค่า","API ค่าใช้จ่าย และข้อมูล"]};
+const TABS=[["home","🏠","พอร์ต"],["funds","🔍","กองทุน"],["ai","🙋","ถามเพื่อน"],["plan","🎯","วางแผน"],["settings","⚙️","ตั้งค่า"]];
+const TITLES={home:["พอร์ตของฉัน","ภาพรวม สุขภาพ และรายการ"],funds:["คลังกองทุน","ค้นหาและเปรียบเทียบ ข้อมูล ก.ล.ต."],ai:["เพื่อนคู่คิด","ไม่มีคำถามไหนโง่"],plan:["วางแผน","เป้าหมาย DCA และภาษี"],settings:["ตั้งค่า","API ค่าใช้จ่าย และข้อมูล"]};
 
 function applyTheme(){
   const t=getSettings().theme;
@@ -847,7 +874,7 @@ function render(){
   const[t,sub]=TITLES[state.tab];
   app.innerHTML=`
     <div class="topbar"><img class="brand" src="icon-192.png" alt="" aria-hidden="true"><div><div class="tt">${t}</div><div class="ts">${sub}</div></div><div class="sp"></div>
-      ${state.tab==="ai"?`<button class="iconbtn" title="ล้างแชท" onclick="clearChat()">🗑️</button>`:""}
+      ${state.tab==="ai"?`<button class="iconbtn" title="คลังคำถามมือใหม่" aria-label="คลังคำถามมือใหม่" onclick="showLearn()">📚</button><button class="iconbtn" title="ล้างแชท" onclick="clearChat()">🗑️</button>`:""}
       <button class="iconbtn" title="สลับธีม" onclick="toggleTheme()">${getSettings().theme==="light"?"🌙":"☀️"}</button>
     </div>
     ${state.tab==="ai"?viewAI():`<div class="scroll">${state.tab==="home"?viewHome():state.tab==="funds"?viewFunds():state.tab==="plan"?viewPlan():viewSettings()}</div>`}
@@ -964,7 +991,7 @@ function viewOverview(port,due){
   ${alerts.length?`<div class="sec"><span class="ic">🔔</span>แจ้งเตือน</div>${alerts.map(a=>`<div class="alert"><div class="dot" style="background:${a.c}"></div><div><div class="at">${a.t}</div><div class="as">${a.s}</div></div></div>`).join("")}`:""}
   <div class="sec"><span class="ic">📐</span>สัดส่วนเทียบเป้าหมาย</div>
   <div class="card">${viewAllocation(port)}</div>
-  <div class="sec" id="rebal"><span class="ic">⚖️</span>ปรับสมดุล</div>
+  <div class="sec" id="rebal"><span class="ic">⚖️</span>${gl("rebal","ปรับสมดุล")}</div>
   <div class="card">
     <div class="f"><div class="fl">มีเงินจะลงเพิ่มไหม (ไม่บังคับ)</div><input id="rb-extra" inputmode="decimal" placeholder="เช่น 20000 แล้วแอปจะแบ่งไปเติมส่วนที่ขาด" value="${state.rbExtra||""}"></div>
     <div id="rb-out">${viewRebalance(state.rbExtra)}</div>
@@ -1196,28 +1223,30 @@ function showFundDB(i){
   showSheet(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
       <div class="fic" style="width:48px;height:48px;font-size:18px;background:${assetColor(f.a)}26;color:${assetColor(f.a)}">${esc((f.c||"?")[0])}</div>
       <div style="flex:1;min-width:0"><div style="font-size:19px;font-weight:700;word-break:break-all">${esc(f.c)}</div><div class="small">${esc(f.th||f.en)}</div></div></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">${assetLabel(f.a)}</span>${f.rs?`<span class="tag ${f.rs<=3?"g":f.rs<=5?"a":"r"}">ความเสี่ยงระดับ ${riskTxt(f.rs)}</span>`:""}${f.tax?`<span class="tag t">ลดหย่อนภาษี ${f.tax}</span>`:f.taxCls?`<span class="tag">มีชนิดหน่วย ${f.taxCls}</span>`:""}${held?'<span class="tag p">ในพอร์ตของคุณ</span>':""}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">${assetLabel(f.a)}</span>${f.rs?`<span class="tag ${f.rs<=3?"g":f.rs<=5?"a":"r"}">${gl("risk","ความเสี่ยงระดับ")} ${riskTxt(f.rs)}</span>`:""}${f.tax?`<span class="tag t">ลดหย่อนภาษี ${f.tax}</span>`:f.taxCls?`<span class="tag">มีชนิดหน่วย ${f.taxCls}</span>`:""}${held?'<span class="tag p">ในพอร์ตของคุณ</span>':""}</div>
     ${rets.length?`<div class="sec" style="margin-top:14px"><span class="ic">📈</span>ผลตอบแทน (% ต่อปี)</div>
-      <div class="card" style="padding:8px 12px;overflow-x:auto"><table class="ptab"><tr><th></th><th>กองทุน</th><th>ตัวชี้วัด</th><th>เฉลี่ยกลุ่ม</th></tr>
+      <div class="card" style="padding:8px 12px;overflow-x:auto"><table class="ptab"><tr><th></th><th>กองทุน</th><th>${gl("bench","ตัวชี้วัด")}</th><th>${gl("peer","เฉลี่ยกลุ่ม")}</th></tr>
       ${rets.map(k=>`<tr><td>${PERIOD_LABEL[k]}</td>${cell(f.r[k])}${cell(f.b[k])}${cell(f.pg[k])}</tr>`).join("")}</table>
-      ${f.sd["1y"]!=null?`<div class="small" style="margin-top:6px">ความผันผวน (SD) 1 ปี ${f.sd["1y"]}%${f.sd["5y"]!=null?" · 5 ปี "+f.sd["5y"]+"%":""}</div>`:""}
+      ${f.sd["1y"]!=null?`<div class="small" style="margin-top:6px">${gl("sd","ความผันผวน (SD)")} 1 ปี ${f.sd["1y"]}%${f.sd["5y"]!=null?" · 5 ปี "+f.sd["5y"]+"%":""}</div>`:""}
       <div class="cost">จาก factsheet${f.perfAt?" ณ "+fmtDate(f.perfAt):""} · ผลการดำเนินงานในอดีตไม่ได้รับประกันอนาคต</div></div>`:""}
     ${years.length?`<details><summary>ผลตอบแทนรายปีปฏิทิน</summary><table class="ptab" style="margin-top:8px"><tr><th></th><th>กองทุน</th><th>ตัวชี้วัด</th></tr>${years.map(y=>`<tr><td>${+y+543}</td>${cell(f.cal[y])}${cell(f.bcal[y])}</tr>`).join("")}</table></details>`:""}
     <div class="card" style="padding:4px 14px;margin-top:10px">
       <div class="kv"><span>บลจ.</span><span>${esc(f.amc)}</span></div>
-      <div class="kv"><span>ค่าใช้จ่ายรวมที่เก็บจริง</span><span>${f.ter!=null?f.ter+"% ต่อปี":"-"}</span></div>
-      ${f.terMax!=null?`<div class="kv"><span>เพดานตามหนังสือชี้ชวน</span><span>${f.terMax}% ต่อปี</span></div>`:""}
-      <div class="kv"><span>ค่าบริหารจัดการ</span><span>${f.mf!=null?f.mf+"% ต่อปี":"-"}</span></div>
+      <div class="kv"><span>${gl("ter","ค่าใช้จ่ายรวมที่เก็บจริง")}</span><span>${f.ter!=null?f.ter+"% ต่อปี":"-"}</span></div>
+      ${f.terMax!=null?`<div class="kv"><span>${gl("terMax","เพดานตามหนังสือชี้ชวน")}</span><span>${f.terMax}% ต่อปี</span></div>`:""}
+      <div class="kv"><span>${gl("mgmt","ค่าบริหารจัดการ")}</span><span>${f.mf!=null?f.mf+"% ต่อปี":"-"}</span></div>
       ${f.pol?`<div class="kv"><span>นโยบาย</span><span>${esc(f.pol)}</span></div>`:""}
       ${f.since?`<div class="kv"><span>จัดตั้ง</span><span>${fmtDate(f.since)}</span></div>`:""}
-      ${f.cls.length>1?`<div class="kv"><span>ชนิดหน่วย</span><span>${f.cls.map(esc).join(", ")}</span></div>`:""}
+      ${f.cls.length>1?`<div class="kv"><span>${gl("cls","ชนิดหน่วย")}</span><span>${f.cls.map(esc).join(", ")}</span></div>`:""}
     </div>
+    ${feeCard(i)}
     ${f.ff.length?`<details><summary>ค่าธรรมเนียมจาก factsheet</summary><div style="margin-top:8px">${f.ff.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span>${x[2]!=null?esc(x[2])+"%":x[1]!=null?"≤"+esc(x[1])+"%":"-"}</span></div>`).join("")}</div></details>`:""}
     <div class="sec" style="margin-top:14px"><span class="ic">🏦</span>ซื้อได้ที่ไหน</div>
     <div id="fd-sellers">${viewSellers(f)}</div>
     ${f.url&&/^https?:\/\//.test(f.url)?`<a class="btn gho full" style="display:block;text-align:center;margin-top:12px;text-decoration:none" href="${esc(f.url)}" target="_blank" rel="noopener">📄 เปิด factsheet</a>`:""}
     <button class="btn gho full" style="margin-top:10px" id="fd-cmp" onclick="toggleCmp(${i})">${CMP.includes(i)?"✓ อยู่ในรายการเทียบ":"＋ เพิ่มในรายการเทียบ"}</button>
-    <div class="row" style="margin-top:8px"><button class="btn gho flex" onclick="showHoldingForm(null,{code:FDB.funds[${i}].c,name:FDB.funds[${i}].th,asset:fAsset(FDB.funds[${i}])})">＋ บันทึกเข้าพอร์ต</button><button class="btn pri flex" onclick="askAboutDB(${i})">🤖 เหมาะกับฉันไหม?</button></div>`);
+    <div class="row" style="margin-top:8px"><button class="btn gho flex" onclick="showHoldingForm(null,{code:FDB.funds[${i}].c,name:FDB.funds[${i}].th,asset:fAsset(FDB.funds[${i}])})">＋ บันทึกเข้าพอร์ต</button><button class="btn pri flex" onclick="askAboutDB(${i})">🤖 เหมาะกับฉันไหม?</button></div>
+    <button class="btn gho full" style="margin-top:8px" onclick="closeSheet();askFriend('อธิบายกอง '+FDB.funds[${i}].c+' ให้มือใหม่เข้าใจหน่อย ลงทุนอะไร เสี่ยงแค่ไหน ค่าธรรมเนียมแพงไหม และมีเรื่องภาษีที่ต้องรู้ไหม')">🙋 อธิบายกองนี้แบบเข้าใจง่าย</button>`);
 }
 /* ── เปรียบเทียบกองทุนเคียงกัน (สูงสุด 4 กอง) ── */
 const CMP=[];
@@ -1543,21 +1572,24 @@ const QUICK=["พอร์ตฉันเสี่ยงเกินไปไห
 const getChat=()=>LS.get(K.chat,[]);
 const setChat=c=>LS.set(K.chat,c.slice(-40));
 function viewAI(){
-  const msgs=getChat(), s=getSettings();
+  const msgs=getChat(), s=getSettings(), qk=s.friend?FRIEND_QUICK:QUICK, last=msgs[msgs.length-1];
   return `<div class="chat">
-    <div class="cbody" id="cbody">${msgs.length?msgs.map(viewMsg).join(""):`<div style="text-align:center;margin:auto 0;padding:20px 10px">
-      <div style="font-size:46px;margin-bottom:10px">🤖</div><div style="font-size:17px;font-weight:700;margin-bottom:6px">ที่ปรึกษาการลงทุนส่วนตัว</div>
-      <div class="muted">AI เห็นพอร์ตจริงของคุณ ถามได้ทั้งเรื่องกองทุน การปรับพอร์ต ภาษี หรือศัพท์ที่ไม่เข้าใจ</div></div>`}
-      ${state.chatBusy?`<div class="msg ai"><div class="av">🤖</div><div class="bub"><div class="dots"><span></span><span></span><span></span></div></div></div>`:""}</div>
-    ${!msgs.length?`<div class="qchips">${QUICK.map((q,i)=>`<button class="qchip" onclick="chatSend(QUICK[${i}])">${q}</button>`).join("")}</div>`:""}
+    <div class="cbody" id="cbody">${msgs.length?msgs.map(viewMsg).join(""):`<div style="text-align:center;margin:auto 0;padding:16px 10px">
+      <div style="font-size:42px;margin-bottom:8px">${s.friend?"🙋":"🤖"}</div><div style="font-size:17px;font-weight:700;margin-bottom:6px">${s.friend?"ถามได้ทุกเรื่อง ไม่มีคำถามไหนโง่":"ที่ปรึกษาการลงทุนส่วนตัว"}</div>
+      <div class="muted">${s.friend?"เพื่อนคนนี้เห็นพอร์ตจริงของคุณ จะอธิบายด้วยภาษาง่ายๆ และยกตัวอย่างจากเงินของคุณเอง":"AI เห็นพอร์ตจริงของคุณ ถามได้ทั้งเรื่องกองทุน การปรับพอร์ต ภาษี หรือศัพท์ที่ไม่เข้าใจ"}</div>
+      <button class="learnbtn" onclick="showLearn()"><span>📚</span><span><b>คลังคำถามมือใหม่</b><br><span class="small">ค่าธรรมเนียม ภาษีกองนอก RMF ตลาดลง · อ่านฟรี ไม่ใช้ AI</span></span></button></div>`}
+      ${last&&last.role==="ai"&&!last.err&&!state.chatBusy?`<div class="follow">${FOLLOW.map((f,i)=>`<button onclick="chatSend(FOLLOW[${i}][1])">${f[0]}</button>`).join("")}</div>`:""}
+      ${state.chatBusy?`<div class="msg ai"><div class="av">${s.friend?"🙋":"🤖"}</div><div class="bub"><div class="dots"><span></span><span></span><span></span></div></div></div>`:""}</div>
+    ${!msgs.length?`<div class="qchips">${qk.map((q,i)=>`<button class="qchip" onclick="chatSend(${s.friend?"FRIEND_QUICK":"QUICK"}[${i}])">${q}</button>`).join("")}</div>`:""}
     <div class="cbar">
-      <button class="stog ${s.chatSearch?"on":""}" onclick="setSettings({chatSearch:!getSettings().chatSearch});render()">🔎 ค้นเว็บ: ${s.chatSearch?"เปิด (≈฿2–4/ข้อ)":"ปิด (≈฿0.4/ข้อ)"}</button>
+      <button class="stog ${s.friend?"on":""}" onclick="setSettings({friend:!getSettings().friend});render()">🙋 โหมดมือใหม่: ${s.friend?"เปิด":"ปิด"}</button>
+      <button class="stog ${s.chatSearch?"on":""}" onclick="setSettings({chatSearch:!getSettings().chatSearch});render()">🔎 ค้นเว็บ: ${s.chatSearch?"เปิด (≈฿2–4/ข้อ)":s.friend?"ปิด (≈฿0.05/ข้อ)":"ปิด (≈฿0.4/ข้อ)"}</button>
       <div class="cin"><textarea id="cin" rows="1" placeholder="พิมพ์คำถาม..."></textarea><button class="send" id="csend" ${state.chatBusy?"disabled":""}>↑</button></div>
     </div></div>`;
 }
 function viewMsg(m){
   if(m.role==="user")return `<div class="msg user"><div class="bub">${esc(m.text)}</div></div>`;
-  return `<div class="msg ai"><div class="av">🤖</div><div class="bub"><div class="mdx">${md(m.text)}</div>${m.cost?`<div class="meta">${costTxt(m.cost)}</div>`:""}</div></div>`;
+  return `<div class="msg ai"><div class="av">${getSettings().friend?"🙋":"🤖"}</div><div class="bub"><div class="mdx">${md(m.text)}</div>${m.cost?`<div class="meta">${costTxt(m.cost)}</div>`:""}</div></div>`;
 }
 function bindAI(){
   const inp=$("cin"),b=$("csend");
@@ -1580,9 +1612,10 @@ async function chatSend(text,forceSearch){
   const search=forceSearch||getSettings().chatSearch;
   const msgs=getChat();msgs.push({role:"user",text});setChat(msgs);
   state.chatBusy=true;if(state.tab!=="ai")state.tab="ai";render();
-  const sys=ADVISOR_BASE+(search?SEARCH_HINT:"\nตอนนี้ไม่ได้เปิดการค้นเว็บ ถ้าคำถามต้องใช้ข้อมูลล่าสุด (ราคา ข่าว ผลตอบแทนล่าสุด) ให้ตอบเท่าที่รู้พร้อมบอกว่าอาจไม่เป็นปัจจุบัน และแนะนำให้เปิดปุ่ม 🔎 ค้นเว็บ")+"\nตอบกระชับ ตรงประเด็น ใช้หัวข้อย่อยหรือ bullet เมื่อช่วยให้อ่านง่าย\n\n"+portfolioContext()+chatFundContext(text);
+  const friend=getSettings().friend;
+  const sys=ADVISOR_BASE+(friend?friendPrompt():"")+(search?SEARCH_HINT:"\nตอนนี้ไม่ได้เปิดการค้นเว็บ ถ้าคำถามต้องใช้ข้อมูลล่าสุด (ราคา ข่าว ผลตอบแทนล่าสุด) ให้ตอบเท่าที่รู้พร้อมบอกว่าอาจไม่เป็นปัจจุบัน และแนะนำให้เปิดปุ่ม 🔎 ค้นเว็บ")+(friend?"":"\nตอบกระชับ ตรงประเด็น ใช้หัวข้อย่อยหรือ bullet เมื่อช่วยให้อ่านง่าย")+"\n\n"+portfolioContext()+chatFundContext(text);
   try{
-    const {text:reply,cost}=await callClaude({system:sys,max_tokens:search?2500:1500,search,messages:apiHistory(getChat())});
+    const {text:reply,cost}=await callClaude({system:sys,max_tokens:search?2500:1500,search,model:friend&&!search?FRIEND_MODEL:MODEL,messages:apiHistory(getChat())});
     const m=getChat();m.push({role:"ai",text:reply||"(ไม่มีคำตอบ)",cost});setChat(m);
   }catch(e){const m=getChat();m.push({role:"ai",text:aiError(e),err:true});setChat(m);}
   state.chatBusy=false;if(state.tab==="ai")render();
@@ -1599,6 +1632,154 @@ function chatFundContext(text){
   return out.length?"\n\n[ข้อมูลกองทุนที่ถูกถามถึง จากคลัง ก.ล.ต.]\n"+out.join("\n"):"";
 }
 function clearChat(){if(!getChat().length)return;if(confirm("ล้างประวัติแชททั้งหมด?")){setChat([]);render();}}
+
+
+/* ════════════ เพื่อนคู่คิดมือใหม่: คลังคำถาม · ศัพท์ · โหมดเพื่อน ════════════
+   เนื้อหาตรวจเมื่อ ธ.ค. 2569 (กฎภาษีอ้างอิงตัวแปร TAX ด้านล่าง) · คลังคำถามและศัพท์ไม่ใช้ AI จึงไม่เสียเงิน */
+const GLOSS={
+  nav:["NAV (มูลค่าหน่วยลงทุน)","ราคาต่อ 1 หน่วยของกองทุน คำนวณใหม่ทุกสิ้นวันทำการ","ซื้อ 10,000 บาท ตอน NAV 10 บาท ได้ 1,000 หน่วย ถ้า NAV ขึ้นเป็น 11 บาท เงินคุณจะเป็น 11,000 บาท ราคาที่ได้จริงคือ NAV ของวันที่สั่ง ซึ่งรู้หลังปิดวัน"],
+  ter:["ค่าใช้จ่ายรวม (TER)","ค่าใช้จ่ายทั้งหมดที่กองทุนหักจากเงินกองต่อปี ทั้งค่าจัดการ ค่าผู้ดูแลผลประโยชน์ และค่าอื่นๆ ไม่ต้องจ่ายแยก เพราะหักจาก NAV ทุกวันอยู่แล้ว ผลตอบแทนที่เห็นจึงหักค่านี้ไปแล้ว","TER 1.5% กับเงิน 100,000 บาท เท่ากับเสียประมาณปีละ 1,500 บาท ถ้ากองถูกกว่าเหลือ 0.5% จะประหยัดปีละ 1,000 บาท ถือ 10 ปีต่างกันมากกว่า 10,000 บาท"],
+  mgmt:["ค่าธรรมเนียมการจัดการ","ค่าจ้างผู้จัดการกองทุน เป็นส่วนที่ใหญ่ที่สุดของ TER และหักจากเงินกองทุกวันเหมือนกัน","ค่าจัดการ 1.6% ต่อปี กับเงิน 50,000 บาท คือประมาณปีละ 800 บาท"],
+  terMax:["เพดานตามหนังสือชี้ชวน","อัตราสูงสุดที่ บลจ. มีสิทธิเก็บได้ตามโครงการ ส่วนที่เก็บจริงมักต่ำกว่านี้ ให้ดูตัวเลข 'ที่เก็บจริง' เป็นหลัก","เพดาน 4% แต่เก็บจริง 1.7% แปลว่าตอนนี้จ่ายจริง 1.7% แต่ บลจ. ปรับขึ้นได้ถึง 4%"],
+  front:["ค่าธรรมเนียมขาย (Front-end)","เก็บครั้งเดียวตอนคุณซื้อ หักจากเงินก่อนแปลงเป็นหน่วย หลายกองเก็บจริง 0%","ซื้อ 10,000 บาท ค่าธรรมเนียมขาย 1.5% จะถูกหัก 150 บาท เหลือไปซื้อหน่วยจริง 9,850 บาท"],
+  back:["ค่าธรรมเนียมรับซื้อคืน (Back-end)","เก็บตอนคุณขายคืน บางกองเก็บเฉพาะถ้าขายเร็วกว่าที่กำหนด","ขาย 20,000 บาท ค่าธรรมเนียม 0.5% จะได้เงินจริง 19,900 บาท"],
+  switch:["สับเปลี่ยน (Switching)","ย้ายเงินจากกองหนึ่งไปอีกกองใน บลจ. เดียวกัน โดยไม่ต้องขายแล้วรอเงินเข้าบัญชีก่อน","ย้ายจากกองหุ้นสหรัฐฯ ไปกองหุ้นโลกของ บลจ. เดียวกันได้ในคำสั่งเดียว บางกองคิดค่าสับเปลี่ยนเข้า/ออกด้วย"],
+  feeder:["กองทุนฟีดเดอร์ (Feeder Fund)","กองไทยที่เอาเงินเกือบทั้งหมดไปซื้อกองทุนต่างประเทศกองเดียว เรียกว่ากองแม่ (กองทุนหลัก) ผลตอบแทนจึงตามกองแม่เป็นหลัก","K-USA เอาเงินไปซื้อกองแม่ในต่างประเทศ ค่าใช้จ่ายมีสองชั้น คือของกองไทย และของกองแม่ซึ่งถูกหักอยู่ในราคากองแม่แล้ว ดูได้ใน factsheet หัวข้อค่าธรรมเนียมกองทุนหลัก"],
+  fif:["กองทุน FIF (กองต่างประเทศ)","กองทุนรวมไทยที่ไปลงทุนต่างประเทศ คุณซื้อขายเป็นเงินบาทเหมือนกองไทยทั่วไป","ซื้อกองหุ้นสหรัฐฯ ผ่านแอปธนาคาร 5,000 บาท ไม่ต้องเปิดบัญชีต่างประเทศ ไม่ต้องแลกเงินเอง"],
+  hedge:["ป้องกันความเสี่ยงค่าเงิน (FX Hedge)","กองต่างประเทศบางกองทำสัญญาล็อกค่าเงินไว้ เพื่อไม่ให้ผลตอบแทนแกว่งตามค่าเงินบาท","ถ้าหุ้นสหรัฐฯ ขึ้น 10% แต่บาทแข็งขึ้น 5% กองที่ไม่ป้องกันจะได้ราว 5% กองที่ป้องกันเกือบเต็มจะได้ใกล้ 10% แต่ถ้าบาทอ่อน กองที่ไม่ป้องกันกลับได้เพิ่ม"],
+  risk:["ระดับความเสี่ยง 1–8","ตัวเลขที่ ก.ล.ต. ให้ทุกกองบอก ยิ่งสูงราคายิ่งขึ้นลงแรง 1 ตลาดเงินในประเทศ, 2 ตลาดเงินที่มีต่างประเทศบางส่วน, 3 ตราสารหนี้ภาครัฐ, 4 ตราสารหนี้ทั่วไป, 5 กองผสม, 6 กองหุ้น, 7 หุ้นกลุ่มอุตสาหกรรม, 8 ทางเลือก เช่น ทองคำ น้ำมัน และ 8+ คือกองซับซ้อน","กองระดับ 6 อาจลง 20–30% ได้ในปีที่แย่ ส่วนกองระดับ 1 แทบไม่ขาดทุน แต่ผลตอบแทนก็ต่ำ"],
+  sd:["ความผันผวน (SD)","บอกว่าผลตอบแทนแกว่งจากค่าเฉลี่ยมากแค่ไหน ยิ่งสูงยิ่งขึ้นลงแรง","SD 18% แปลคร่าวๆ ว่าในปีปกติ ผลตอบแทนอาจห่างจากค่าเฉลี่ยได้ประมาณบวกลบ 18%"],
+  bench:["ตัวชี้วัด (Benchmark)","ดัชนีที่กองตั้งไว้เป็นไม้บรรทัดวัดฝีมือ ถ้ากองแพ้ตัวชี้วัดหลายปีติด แปลว่าจ่ายค่าจัดการแล้วได้ผลน้อยกว่าตลาด","กองได้ 7% ต่อปี แต่ตัวชี้วัดได้ 9% แปลว่ากองแพ้ตลาด 2% ต่อปี"],
+  peer:["ค่าเฉลี่ยกลุ่ม","ผลตอบแทนเฉลี่ยของกองประเภทเดียวกัน ใช้ดูว่ากองนี้อยู่หัวแถวหรือท้ายแถว","กองหุ้นสหรัฐฯ ได้ 5% ขณะที่ค่าเฉลี่ยกองหุ้นสหรัฐฯ ได้ 9% แปลว่ากองนี้อยู่ค่อนท้าย"],
+  index:["กองทุนดัชนี (Index Fund)","กองที่ลงทุนตามดัชนี ไม่พยายามเลือกหุ้นเอง ค่าธรรมเนียมจึงมักถูกกว่ากองเชิงรุก","กองดัชนี S&P 500 บางกองมี TER ต่ำกว่า 0.5% ขณะที่กองหุ้นสหรัฐฯ เชิงรุกหลายกองเกิน 1.5%"],
+  dca:["DCA (ทยอยลงทุน)","ลงเงินเท่าๆ กันทุกเดือนโดยไม่สนราคา ช่วงราคาถูกจะได้หน่วยมากขึ้นเอง และไม่ต้องเดาจังหวะตลาด","ลงเดือนละ 5,000 บาท เดือนที่ NAV 10 บาทได้ 500 หน่วย เดือนที่ NAV ลงเหลือ 8 บาทได้ 625 หน่วย"],
+  rebal:["ปรับสมดุลพอร์ต (Rebalance)","ขายส่วนที่โตเกินเป้า แล้วเติมส่วนที่ขาด เพื่อให้ความเสี่ยงกลับมาเท่าที่ตั้งใจไว้ ทำปีละ 1–2 ครั้งก็พอ","ตั้งใจหุ้น 60% ตราสารหนี้ 40% หุ้นขึ้นจนเป็น 70% ก็ขายหุ้นออกราว 10% ไปเติมตราสารหนี้"],
+  cls:["ชนิดหน่วยลงทุน (Class)","กองเดียวกันแยกเป็นหลายชนิด ลงทุนที่เดียวกันแต่ต่างที่การจ่ายเงินหรือสิทธิภาษี เช่น สะสมมูลค่า, จ่ายปันผล, ขายคืนอัตโนมัติ, หรือชนิด SSF/RMF สำหรับลดหย่อนภาษี (ตัวย่อท้ายชื่อแต่ละ บลจ. ต่างกันได้)","K-USA-A(A) เป็นชนิดสะสมมูลค่า ส่วน K-USA-SSF เป็นชนิดเพื่อการออม ลงทุนที่เดียวกัน"],
+  div:["สะสมมูลค่า / ปันผล / ขายคืนอัตโนมัติ","สะสมมูลค่า: กำไรทบอยู่ในกอง ขายตอนไหนกำไรไม่เสียภาษี · ปันผล: ได้เงินสดแต่ถูกหักภาษี 10% · ขายคืนอัตโนมัติ: กองขายหน่วยให้เป็นเงินสด และกำไรส่วนนี้ไม่เสียภาษี","ปันผล 1,000 บาท ได้จริง 900 บาท แต่ถ้าเป็นขายคืนอัตโนมัติ 1,000 บาท ได้เต็ม 1,000 บาท"],
+  rmf:["RMF","กองทุนเพื่อการเลี้ยงชีพ ซื้อแล้วลดหย่อนภาษีได้ แต่ต้องถืออย่างน้อย 5 ปีและขายได้เมื่ออายุ 55 ปี ถ้าผิดเงื่อนไขต้องคืนภาษีที่ประหยัดไป","ภาษีขั้น 20% ซื้อ RMF 50,000 บาท ประหยัดภาษีประมาณ 10,000 บาท"],
+  esg:["ThaiESG / ThaiESGX","กองทุนลดหย่อนภาษีที่ลงทุนในหุ้นหรือตราสารหนี้ไทยที่เน้นความยั่งยืน ถืออย่างน้อย 5 ปีนับจากวันที่ซื้อแต่ละครั้ง ไม่ต้องรออายุ 55 แบบ RMF","ซื้อ ThaiESG ธ.ค. 2569 ขายได้ตั้งแต่ ธ.ค. 2574"],
+  ssf:["SSF","กองเพื่อการออม เงินซื้อใหม่ไม่ได้สิทธิลดหย่อนแล้ว (สิทธิมีถึงปีภาษี 2567) ใครถือหน่วยเดิมยังต้องถือให้ครบ 10 ปี","ซื้อ SSF ปี 2566 ต้องถือถึงปี 2576"],
+  mm:["กองทุนตลาดเงิน","ลงทุนในเงินฝากและตราสารหนี้ระยะสั้นมาก เสี่ยงต่ำสุด เหมาะพักเงินหรือเงินสำรองฉุกเฉิน","ผลตอบแทนใกล้ดอกเบี้ยเงินฝาก และขายแล้วมักได้เงินภายใน 1 วันทำการ"],
+  settle:["T+ (วันได้เงิน)","จำนวนวันทำการหลังสั่งขายจนเงินเข้าบัญชี กองไทยมัก T+1 ถึง T+3 กองต่างประเทศมัก T+3 ถึง T+5 เพราะต้องรอกองแม่และวันหยุดต่างประเทศ","สั่งขายกองหุ้นสหรัฐฯ วันจันทร์ อาจได้เงินวันศุกร์"],
+  ret:["ผลตอบแทนพอร์ต","แอปคิดแบบหักเงินที่คุณเติมหรือถอนออก จึงสะท้อนผลการลงทุนจริง ไม่ใช่แค่ยอดเงินที่โตเพราะเติมเงินเพิ่ม","พอร์ต 100,000 เติมอีก 20,000 แล้วกลายเป็น 125,000 กำไรจริงคือ 5,000 ไม่ใช่ 25,000"],
+};
+function gl(k,label){return GLOSS[k]?`<span class="gl" role="button" tabindex="0" onclick="event.stopPropagation();showGloss('${k}')">${label==null?esc(GLOSS[k][0]):label}</span>`:(label||"");}
+function showGloss(k){
+  const g=GLOSS[k];if(!g)return;
+  let p=$("glpop");if(p)p.remove();
+  p=document.createElement("div");p.id="glpop";p.className="glpop";p.setAttribute("role","dialog");
+  p.innerHTML=`<div class="glh"><b>${esc(g[0])}</b><button class="sheetx" aria-label="ปิด" onclick="$('glpop').remove()">✕</button></div>
+    <div class="glb">${esc(g[1])}</div>${g[2]?`<div class="glx"><span>ตัวอย่าง</span>${esc(g[2])}</div>`:""}
+    <div class="row" style="margin-top:10px;gap:8px"><button class="mini" onclick="$('glpop').remove();closeSheet();askFriend('อธิบายคำว่า '+GLOSS['${k}'][0]+' ให้หน่อย แล้วเกี่ยวกับพอร์ตฉันยังไง')">🙋 ถามเพื่อนเพิ่ม</button><button class="mini" onclick="$('glpop').remove();showLearn('words')">📖 ศัพท์ทั้งหมด</button></div>`;
+  document.body.appendChild(p);
+}
+document.addEventListener("click",e=>{const p=$("glpop");if(p&&!p.contains(e.target)&&!e.target.closest(".gl"))p.remove();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("glpop"))$("glpop").remove();if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("gl")){e.preventDefault();e.target.click();}});
+
+/* คลังคำถาม: [คำถาม, คำตอบ (markdown แบบง่าย), คำถามต่อยอดให้ AI ตอบกับพอร์ตจริง] */
+const LEARN=[
+ {id:"start",ic:"🌱",t:"เริ่มต้น",q:[
+  ["กองทุนรวมคืออะไร ทำไมไม่ซื้อหุ้นเอง","กองทุนรวมคือการเอาเงินหลายคนมารวมกัน แล้วจ้างมืออาชีพไปลงทุนให้ เงิน 1,000 บาทของคุณจึงกระจายไปหุ้นหรือพันธบัตรได้เป็นร้อยตัว ซึ่งถ้าซื้อเองต้องใช้เงินและเวลามากกว่านี้มาก\n\n**จำง่ายๆ:** จ่ายค่าจ้างเล็กน้อย (TER) แลกกับการกระจายความเสี่ยงและไม่ต้องเฝ้าเอง","กองทุนในพอร์ตฉันตอนนี้กระจายความเสี่ยงดีพอไหม"],
+  ["มือใหม่ควรเริ่มด้วยเงินเท่าไร","เริ่มได้ตั้งแต่หลักร้อยหรือพันบาท แต่ก่อนลงทุนควรมีเงินสำรองฉุกเฉินประมาณ 3–6 เดือนของค่าใช้จ่ายก่อน เพราะถ้าต้องรีบใช้เงินตอนตลาดลง จะต้องขายขาดทุน\n\nตัวอย่าง: ใช้จ่ายเดือนละ 20,000 บาท ควรมีเงินสำรอง 60,000–120,000 บาทในเงินฝากหรือกองตลาดเงินก่อน ส่วนที่เหลือค่อยลงกองที่เสี่ยงขึ้น\n\n**จำง่ายๆ:** เงินที่ต้องใช้ภายใน 1–2 ปี ไม่ควรอยู่ในกองหุ้น","ถ้าฉันเริ่มลงทุนเพิ่มเดือนละ 5,000 บาท ควรแบ่งไปกองไหนบ้างตามโปรไฟล์ของฉัน"],
+  ["ระดับความเสี่ยง 1–8 ต้องดูยังไง","ตัวเลขนี้บอกว่าราคาจะแกว่งแรงแค่ไหน ไม่ได้บอกว่ากองดีหรือไม่ดี กอง 1–4 (ตลาดเงิน ตราสารหนี้) ขึ้นลงน้อย กอง 6–7 (หุ้น) อาจลง 20–30% ในปีที่แย่ ส่วน 8 คือทองคำ น้ำมัน หรือสินทรัพย์ทางเลือก และ 8+ คือกองซับซ้อน\n\nคนที่รับไม่ได้ถ้าเห็นเงิน 100,000 กลายเป็น 75,000 ชั่วคราว ไม่ควรมีกองระดับ 6 ขึ้นไปมากเกินครึ่งพอร์ต\n\n**จำง่ายๆ:** ยิ่งเลขสูง ยิ่งต้องถือนาน","พอร์ตฉันมีกองความเสี่ยงสูงเกินโปรไฟล์ไหม"],
+  ["กองหุ้น ตราสารหนี้ ผสม ต่างกันยังไง","**กองหุ้น** โตได้มากในระยะยาว แต่ขึ้นลงแรง **กองตราสารหนี้** ได้ดอกเบี้ยค่อนข้างสม่ำเสมอ ลงน้อยกว่ามาก **กองผสม** มีทั้งสองอย่างในกองเดียว\n\nพอร์ตส่วนใหญ่ใช้หุ้นเป็นตัวเร่ง และตราสารหนี้เป็นเบาะรองตอนตลาดลง สัดส่วนขึ้นกับว่าคุณรับความผันผวนได้แค่ไหน ซึ่งแอปตั้งเป้าไว้ให้แล้วจากแบบประเมิน\n\n**จำง่ายๆ:** หุ้นคือคันเร่ง ตราสารหนี้คือเบรก","สัดส่วนหุ้นกับตราสารหนี้ในพอร์ตฉันเหมาะกับเป้าหมายไหม"],
+  ["กองดัชนี กับกองที่ผู้จัดการเลือกหุ้นเอง เลือกแบบไหนดี","กองดัชนีซื้อตามดัชนี ค่าธรรมเนียมจึงถูก ส่วนกองเชิงรุกให้ผู้จัดการเลือกหุ้น ค่าธรรมเนียมแพงกว่า และหลายกองก็ทำผลงานแพ้ดัชนีในระยะยาว\n\nสำหรับมือใหม่ กองดัชนีมักเป็นแกนหลักที่ดี เพราะไม่ต้องลุ้นว่าผู้จัดการจะเก่งไหม ถ้าจะเลือกกองเชิงรุก ให้ดูว่าชนะตัวชี้วัดต่อเนื่อง 5 ปีขึ้นไปหรือเปล่า\n\n**จำง่ายๆ:** ค่าธรรมเนียมคือสิ่งเดียวที่รู้แน่นอนล่วงหน้า","กองในพอร์ตฉันกองไหนเป็นกองเชิงรุกที่แพ้ตัวชี้วัด และมีกองดัชนีที่ถูกกว่าแทนได้ไหม"]]},
+ {id:"fee",ic:"💸",t:"ค่าธรรมเนียม",q:[
+  ["ค่าธรรมเนียมจัดการ ฉันจ่ายตอนไหน","ไม่ต้องจ่ายแยกเลย กองทุนหักจากเงินกองทุกวันอยู่แล้ว ตัวเลขผลตอบแทนและ NAV ที่เห็นจึงหักค่าธรรมเนียมไปแล้ว\n\nตัวอย่าง: ลง 100,000 บาทในกองที่ค่าใช้จ่ายรวม (TER) 1.7% ต่อปี เงินจะหายไปเงียบๆ ประมาณปีละ 1,700 บาท ถ้าเป็นกองดัชนีที่ TER 0.5% จะเสียแค่ราว 500 บาท\n\n**จำง่ายๆ:** ดูช่อง 'ค่าใช้จ่ายรวมที่เก็บจริง' ในหน้ากองทุน ตัวเดียวพอ","กองในพอร์ตฉันเสียค่าธรรมเนียมรวมปีละกี่บาท กองไหนแพงเกินไป"],
+  ["ค่าธรรมเนียมมีกี่แบบ ต้องดูอะไรบ้าง","แบ่งเป็น 2 กลุ่ม\n- **หักจากกองทุกวัน** คือค่าใช้จ่ายรวม (TER) ซึ่งรวมค่าจัดการไว้แล้ว เสียตลอดที่ถือ\n- **เก็บตอนทำรายการ** คือค่าธรรมเนียมขาย (ตอนซื้อ) ค่ารับซื้อคืน (ตอนขาย) และค่าสับเปลี่ยน\n\nหลายกองตั้งเพดานไว้สูง แต่เก็บจริง 0% ให้ดูตัวเลขที่เก็บจริงเสมอ ในหน้ากองทุนของแอปมีการ์ด 'กองนี้คิดเงินคุณยังไง' แปลงทุกอย่างเป็นบาทให้แล้ว\n\n**จำง่ายๆ:** ถือยาว TER สำคัญที่สุด ซื้อขายบ่อย ค่าซื้อขายสำคัญ","ถ้าฉันจะย้ายกองที่ค่าธรรมเนียมแพง ต้องเสียค่าขายเท่าไร คุ้มไหม"],
+  ["กองฟีดเดอร์ (Feeder) เสียค่าธรรมเนียมซ้อนจริงไหม","จริง กองฟีดเดอร์คือกองไทยที่ไปซื้อกองแม่ต่างประเทศ จึงมีค่าใช้จ่ายสองชั้น ชั้นแรกคือของกองไทย (ตัวเลข TER ในแอป) ชั้นที่สองคือของกองแม่ ซึ่งถูกหักอยู่ในราคากองแม่แล้ว\n\nตัวเลขของกองแม่ไม่อยู่ในข้อมูล ก.ล.ต. ที่แอปดึงมา ต้องดูใน factsheet หัวข้อค่าธรรมเนียมกองทุนหลัก บางกองรวมสองชั้นแล้วเกิน 2% ต่อปี\n\n**จำง่ายๆ:** กองต่างประเทศที่ลงทุนคล้ายกัน ให้เทียบค่าธรรมเนียมรวมทั้งสองชั้น","กองต่างประเทศในพอร์ตฉันเป็นฟีดเดอร์ไหม ควรเช็กค่าธรรมเนียมกองแม่ตรงไหน"],
+  ["ค่าธรรมเนียมต่างกันแค่ 1% สำคัญจริงเหรอ","สำคัญมากเมื่อถือนาน เพราะเงินที่เสียไปก็เสียโอกาสงอกเงยด้วย\n\nตัวอย่าง: ลง 100,000 บาท ตลาดให้ผลตอบแทน 7% ต่อปี 20 ปี กองที่ค่าใช้จ่าย 0.5% จะเหลือราว 352,000 บาท แต่กองที่ค่าใช้จ่าย 1.5% จะเหลือราว 292,000 บาท ต่างกันประมาณ 60,000 บาท ทั้งที่ลงทุนตลาดเดียวกัน\n\n**จำง่ายๆ:** 1% ต่อปี ถือ 20 ปี กินเงินไปเกือบ 1 ใน 5","ถ้าฉันย้ายไปกองที่ค่าธรรมเนียมถูกกว่าในประเภทเดียวกัน 20 ปีจะต่างกันประมาณเท่าไร"]]},
+ {id:"foreign",ic:"🌏",t:"กองต่างประเทศ",q:[
+  ["ซื้อกองต่างประเทศ ต้องเสียภาษีเงินได้ต่างประเทศไหม","ถ้าซื้อผ่าน**กองทุนรวมไทย** (กอง FIF) ที่ขายในแอปธนาคารหรือโบรกเกอร์ไทย ไม่ต้องยื่นภาษีเงินได้ต่างประเทศเอง ซื้อขายเป็นเงินบาทเหมือนกองไทย\n\nกฎที่คนพูดกันตั้งแต่ปี 2567 คือ ถ้านำเงินได้จากต่างประเทศกลับเข้าไทย ต้องนำมารวมคำนวณภาษี กฎนี้กระทบคนที่**เปิดบัญชีซื้อหุ้นหรือกองต่างประเทศเองโดยตรง** เช่น ผ่านโบรกเกอร์ต่างประเทศ ไม่ใช่คนที่ซื้อกองทุนรวมไทย\n\n**จำง่ายๆ:** กองไทยที่ไปลงทุนนอก ใช้กฎภาษีแบบกองไทย","ในพอร์ตฉันมีอะไรที่ต้องระวังเรื่องภาษีบ้าง"],
+  ["กำไรจากกองทุนรวม ต้องเสียภาษีไหม","สำหรับบุคคลธรรมดา **กำไรจากการขายหน่วยลงทุนกองทุนรวมไม่ต้องเสียภาษี** ทั้งกองไทยและกองต่างประเทศที่เป็นกองทุนรวมไทย (ยกเว้นขายกองลดหย่อนผิดเงื่อนไข)\n\nที่เสียภาษีคือ**เงินปันผล** ถูกหัก ณ ที่จ่าย 10% และไม่สามารถขอเครดิตภาษีคืนได้ ส่วนเงินปันผลจากหุ้นต่างประเทศที่กองได้รับ ถูกหักภาษีในต่างประเทศไปแล้วในระดับกองทุน และสะท้อนอยู่ใน NAV คุณไม่ต้องทำอะไรเพิ่ม\n\n**จำง่ายๆ:** ถ้าไม่ต้องการเงินสด เลือกชนิดสะสมมูลค่า กำไรไม่โดนภาษี","กองในพอร์ตฉันเป็นแบบจ่ายปันผลไหม ควรเปลี่ยนเป็นแบบสะสมมูลค่าหรือเปล่า"],
+  ["ค่าเงินบาทมีผลกับกองต่างประเทศยังไง","กองต่างประเทศลงทุนเป็นเงินดอลลาร์หรือสกุลอื่น พอแปลงกลับเป็นบาท ค่าเงินจะบวกหรือลบผลตอบแทน\n\nตัวอย่าง: หุ้นสหรัฐฯ ขึ้น 10% แต่บาทแข็งค่าขึ้น 5% กองที่**ไม่ป้องกันค่าเงิน**จะได้ราว 5% ส่วนกองที่**ป้องกันค่าเงิน**เกือบเต็มจะได้ใกล้ 10% แต่ถ้าบาทอ่อน กองที่ไม่ป้องกันจะได้เพิ่ม\n\nดูได้ใน factsheet ว่ากองป้องกันค่าเงินแค่ไหน บางกองแยกชนิดหน่วยแบบป้องกันและไม่ป้องกัน\n\n**จำง่ายๆ:** ถือยาวหลายปี ผลของค่าเงินมักเฉลี่ยกันไปเอง","กองต่างประเทศในพอร์ตฉันป้องกันค่าเงินไหม ควรกังวลไหม"],
+  ["ทำไมขายกองต่างประเทศแล้วเงินเข้าช้า","กองต่างประเทศต้องรอขายกองแม่ แล้วแลกเงินกลับเป็นบาท และต้องข้ามวันหยุดของทั้งไทยและต่างประเทศ จึงมักได้เงินหลังสั่งขาย 3–5 วันทำการ (T+3 ถึง T+5) ส่วนกองไทยมัก 1–3 วัน\n\n**จำง่ายๆ:** เงินที่อาจต้องใช้ด่วน อย่าเก็บไว้ในกองต่างประเทศ","ถ้าฉันต้องใช้เงินด่วน กองไหนในพอร์ตขายได้เงินเร็วที่สุด"],
+  ["ควรมีกองต่างประเทศในพอร์ตเท่าไร","ตลาดหุ้นไทยเป็นส่วนเล็กมากของตลาดหุ้นโลก การมีหุ้นต่างประเทศช่วยกระจายความเสี่ยงและเข้าถึงบริษัทที่ไทยไม่มี แอปนี้ตั้งเป้าสัดส่วนหุ้นต่างประเทศไว้ให้แล้วตามโปรไฟล์ของคุณ ดูได้ในหน้าพอร์ต ส่วนปรับสมดุล\n\nสิ่งที่ควรเลี่ยงคือเทเงินไปประเทศเดียวหรืออุตสาหกรรมเดียว เพราะถ้าธีมนั้นแย่ จะลงหนักพร้อมกันทั้งก้อน\n\n**จำง่ายๆ:** กองหุ้นโลกหรือหุ้นสหรัฐฯ แบบกว้างเป็นแกน ธีมเฉพาะเป็นแค่ส่วนเสริม","สัดส่วนกองต่างประเทศในพอร์ตฉันเหมาะไหม กระจุกตัวประเทศเดียวเกินไปหรือเปล่า"]]},
+ {id:"tax",ic:"🧾",t:"ภาษีและลดหย่อน",q:[
+  ["RMF กับ ThaiESG ต่างกันยังไง เลือกอะไรดี","ทั้งสองซื้อแล้วลดหย่อนภาษีได้ แต่เงื่อนไขต่างกัน\n- **RMF** ลดหย่อนได้ไม่เกิน 30% ของเงินได้ และเมื่อรวมกองทุนสำรองเลี้ยงชีพ กบข. ประกันบำนาญ ไม่เกิน 500,000 บาท ต้องถือ 5 ปีขึ้นไป**และ**ขายได้เมื่ออายุ 55 ปี เลือกกองได้หลากหลายรวมถึงหุ้นต่างประเทศ\n- **ThaiESG/ThaiESGX** เงินใหม่รวมกันไม่เกิน 30% ของเงินได้และไม่เกิน 300,000 บาท ถือ 5 ปีนับจากวันซื้อแต่ละครั้ง ไม่ต้องรออายุ 55 แต่ลงทุนเฉพาะหุ้นหรือตราสารหนี้ไทยสาย ESG\n\n**จำง่ายๆ:** เงินเกษียณจริงจัง ใช้ RMF · อยากได้เงินคืนเร็วกว่า ใช้ ThaiESG\n\nกฎภาษีเปลี่ยนได้ทุกปี ควรตรวจกับกรมสรรพากรก่อนยื่น","กับเงินได้และอายุของฉัน ควรแบ่งซื้อ RMF กับ ThaiESG ปีนี้อย่างไร"],
+  ["ลดหย่อนภาษีได้คืนจริงกี่บาท","เงินที่ประหยัดได้ ≈ ยอดที่ซื้อ × อัตราภาษีขั้นสูงสุดของคุณ ไม่ใช่ได้คืนเต็มยอดที่ซื้อ\n\nตัวอย่าง: เงินได้สุทธิอยู่ขั้นภาษี 20% ซื้อ RMF 50,000 บาท ประหยัดภาษีประมาณ 10,000 บาท แต่คนที่อยู่ขั้น 5% จะประหยัดแค่ 2,500 บาท ขณะที่เงินถูกล็อก 5 ปีเท่ากัน\n\nแอปคำนวณให้แล้วที่แท็บ **วางแผน → ลดหย่อนภาษี**\n\n**จำง่ายๆ:** ฐานภาษียิ่งสูง ยิ่งคุ้ม","กับอัตราภาษีของฉัน ซื้อกองลดหย่อนเพิ่มคุ้มไหม"],
+  ["ต้องซื้อกองลดหย่อนภายในวันไหน","ต้องซื้อภายในปีภาษีนั้น (ภายใน 31 ธันวาคม) แต่ บลจ. และแอปธนาคารส่วนใหญ่**ปิดรับคำสั่งซื้อก่อนสิ้นปีหลายวัน** เพราะช่วงปลายปีมีวันหยุดคั่น ควรเช็กวันตัดรอบในแอปที่คุณซื้อ และไม่ควรรอถึงสัปดาห์สุดท้าย\n\n**จำง่ายๆ:** ทยอยซื้อทุกเดือนดีที่สุด ไม่ต้องรีบตอนปลายปี และได้ผลแบบ DCA ไปด้วย","ปีนี้ฉันยังซื้อกองลดหย่อนได้อีกเท่าไร และควรเลือกแบบไหน"],
+  ["ขาย RMF หรือ ThaiESG ก่อนครบเงื่อนไขจะเป็นยังไง","ถือว่าผิดเงื่อนไข ต้องคืนภาษีที่เคยประหยัดไปพร้อมเงินเพิ่ม และกำไรที่ได้ต้องนำไปรวมเสียภาษีด้วย\n\nถ้าแค่อยากเปลี่ยนกอง ให้ใช้วิธี**สับเปลี่ยนหรือโอน**ไปกองประเภทเดียวกัน (RMF ไป RMF) แบบนี้ไม่ผิดเงื่อนไข\n\n**จำง่ายๆ:** เงินกองลดหย่อน คือเงินที่ลืมไปได้อย่างน้อย 5 ปี","ถ้าอยากย้าย RMF ในพอร์ตฉันไปกองที่ค่าธรรมเนียมถูกกว่า ต้องทำยังไง"],
+  ["SSF ยังซื้อลดหย่อนได้ไหม","เงินซื้อใหม่ไม่ได้สิทธิลดหย่อนแล้ว สิทธิมีถึงปีภาษี 2567 ใครถือหน่วยเดิมยังต้องถือให้ครบ 10 ปีตามเงื่อนไข ปัจจุบันตัวเลือกหลักสำหรับลดหย่อนจึงเป็น RMF และ ThaiESG/ThaiESGX","SSF ที่ฉันถืออยู่ ควรทำอะไรต่อ"]]},
+ {id:"trade",ic:"🔄",t:"ซื้อ ขาย สับเปลี่ยน",q:[
+  ["ทำไมซื้อแล้วไม่รู้ราคาทันที","กองทุนรวมซื้อขายที่ NAV ของวันที่สั่ง ซึ่งคำนวณหลังตลาดปิด คุณจึงรู้จำนวนหน่วยที่ได้ในวันถัดไป ถ้าสั่งหลังเวลาตัดรอบของกองนั้น จะใช้ราคาของวันทำการถัดไป\n\n**จำง่ายๆ:** ไม่ต้องจับจังหวะรายวัน เพราะไม่มีใครรู้ราคาตอนกดซื้ออยู่แล้ว","ฉันควรซื้อแบบก้อนเดียวหรือทยอยซื้อ ด้วยเงินที่มีตอนนี้"],
+  ["DCA คืออะไร ดีจริงไหม","DCA คือลงเงินเท่าเดิมทุกเดือน ไม่สนว่าตลาดขึ้นหรือลง ช่วงราคาถูกจะได้หน่วยมากขึ้นโดยอัตโนมัติ และช่วยตัดอารมณ์ออกจากการลงทุน\n\nตัวอย่าง: ลงเดือนละ 5,000 บาท เดือนที่ NAV 10 บาทได้ 500 หน่วย เดือนที่ NAV ลงเหลือ 8 บาทได้ 625 หน่วย\n\nถ้ามีเงินก้อนอยู่แล้ว ในอดีตการลงก้อนเดียวมักได้ผลดีกว่าในระยะยาว แต่ DCA ช่วยให้นอนหลับง่ายกว่า ตั้งแผน DCA ได้ที่แท็บ **วางแผน**\n\n**จำง่ายๆ:** สม่ำเสมอสำคัญกว่าจังหวะ","ช่วยวางแผน DCA รายเดือนให้ตรงกับสัดส่วนเป้าหมายของพอร์ตฉัน"],
+  ["สับเปลี่ยนกองต่างจากขายแล้วซื้อใหม่ยังไง","สับเปลี่ยนคือย้ายเงินระหว่างกองใน บลจ. เดียวกันในคำสั่งเดียว เงินไม่ต้องกลับเข้าบัญชีก่อน จึงไม่มีช่วงที่เงินว่าง ส่วนการขายแล้วไปซื้อกองของ บลจ. อื่น ต้องรอเงินเข้าก่อน 1–5 วัน\n\nบางกองมีค่าธรรมเนียมสับเปลี่ยน ดูได้ในหัวข้อค่าธรรมเนียมจาก factsheet\n\n**จำง่ายๆ:** ย้ายใน บลจ. เดิม ใช้สับเปลี่ยน","ถ้าจะปรับพอร์ตฉันตามแผนปรับสมดุล ควรใช้สับเปลี่ยนตรงไหนได้บ้าง"],
+  ["ควรปรับสมดุลพอร์ตบ่อยแค่ไหน","ปีละ 1–2 ครั้ง หรือเมื่อสัดส่วนเพี้ยนจากเป้าเกิน 5% ก็พอ ปรับบ่อยเกินไปเสียค่าธรรมเนียมเปล่าๆ แอปนี้เตือนให้เองเมื่อถึงรอบหรือเมื่อสัดส่วนเพี้ยน\n\nทริก: ถ้ายังมีเงินเติมทุกเดือน ให้เติมเงินใหม่เข้ากองที่ขาดแทนการขาย จะไม่เสียค่าขายเลย แอปคำนวณแบบนี้ให้ได้ในส่วนปรับสมดุล ช่องเงินลงเพิ่ม\n\n**จำง่ายๆ:** ขายส่วนที่โตเกิน เติมส่วนที่ขาด","พอร์ตฉันตอนนี้ต้องปรับสมดุลไหม ถ้าใช้เงินลงเพิ่มแทนการขายได้ไหม"]]},
+ {id:"down",ic:"🌧️",t:"ตลาดลง ทำไงดี",q:[
+  ["พอร์ตติดลบ ควรขายตัดขาดทุนไหม","ถ้ากองที่ถือกระจายความเสี่ยงดี และเหตุผลที่ซื้อยังไม่เปลี่ยน การขายตอนตลาดลงมักทำให้ขาดทุนจริง และพลาดช่วงที่ตลาดฟื้น ซึ่งมักมาเร็วและไม่มีใครรู้ล่วงหน้า\n\nที่ควรถามตัวเองคือ (1) ต้องใช้เงินก้อนนี้ภายใน 1–2 ปีไหม (2) กองนี้แพ้กองประเภทเดียวกันต่อเนื่องหลายปี หรือแค่ตลาดลงทั้งตลาด ถ้าเป็นอย่างหลัง ส่วนใหญ่ไม่ต้องทำอะไร\n\n**จำง่ายๆ:** ตลาดลงทั้งตลาด ไม่ใช่ความผิดของกอง","พอร์ตฉันติดลบเพราะตลาดลงทั้งตลาด หรือเพราะกองไหนทำผลงานแย่เอง"],
+  ["ตลาดลงเยอะ ควรซื้อเพิ่มไหม","ถ้ามีเงินเย็นและพอร์ตยังไม่ถึงสัดส่วนเป้าหมาย ตลาดลงคือช่วงที่ได้หน่วยราคาถูก การ DCA ต่อตามแผนเดิมคือสิ่งที่ง่ายที่สุด\n\nสิ่งที่ไม่ควรทำคือเอาเงินสำรองฉุกเฉินหรือเงินที่ต้องใช้เร็วมาซื้อ เพราะตลาดอาจลงต่ออีกนาน\n\n**จำง่ายๆ:** ทำตามแผน DCA และแผนปรับสมดุล ไม่ต้องเดาก้นตลาด","ตอนนี้ฉันควรใช้เงินลงเพิ่มกับกองไหนในพอร์ตตามสัดส่วนเป้าหมาย"],
+  ["กองฉันแพ้กองอื่นมาตลอด ควรเปลี่ยนไหม","ดูที่ระยะ 3–5 ปีเทียบกับค่าเฉลี่ยกลุ่มและตัวชี้วัด ไม่ใช่ 3–6 เดือน ถ้าแพ้ทั้งสองอย่างต่อเนื่อง และค่าธรรมเนียมก็แพงกว่า มีเหตุผลที่จะย้าย แอปเตือนให้แล้วในแท็บ **สุขภาพพอร์ต**\n\nก่อนย้ายให้เช็กค่าขายและเงื่อนไขภาษี ถ้าเป็นกองลดหย่อน ให้ใช้วิธีสับเปลี่ยนหรือโอนไปกองประเภทเดียวกัน\n\n**จำง่ายๆ:** แพ้ 6 เดือนเป็นเรื่องปกติ แพ้ 5 ปีเป็นสัญญาณ","กองไหนในพอร์ตฉันแพ้ค่าเฉลี่ยกลุ่มระยะยาว และควรย้ายไปกองไหนแทน"]]},
+];
+function learnBody(cat){
+  if(cat==="words")return `<div class="small" style="margin-bottom:10px">คำที่มีเส้นประใต้ แตะได้ทั่วทั้งแอป จะขึ้นความหมายแบบนี้</div>`+Object.keys(GLOSS).map(k=>`<details class="lq"><summary>${esc(GLOSS[k][0])}</summary><div class="mdx">${esc(GLOSS[k][1])}${GLOSS[k][2]?`<div class="glx"><span>ตัวอย่าง</span>${esc(GLOSS[k][2])}</div>`:""}</div></details>`).join("");
+  const c=LEARN.find(x=>x.id===cat)||LEARN[0];
+  return c.q.map((q,i)=>`<details class="lq"><summary>${esc(q[0])}</summary><div class="mdx">${md(q[1])}</div>
+    <button class="mini" style="margin-top:10px" onclick="closeSheet();askFriend(LEARN.find(x=>x.id==='${c.id}').q[${i}][2])">🙋 ถามต่อกับพอร์ตฉัน</button></details>`).join("");
+}
+function showLearn(cat){
+  cat=cat||"start";
+  showSheet(`<h3>คลังคำถามมือใหม่</h3><div class="small" style="margin:-4px 0 12px">อ่านฟรี ไม่ใช้ AI · ยังสงสัย กดถามต่อได้ทุกข้อ</div>
+    <div class="lcats">${LEARN.map(c=>`<button class="${c.id===cat?"on":""}" onclick="showLearn('${c.id}')">${c.ic} ${c.t}</button>`).join("")}<button class="${cat==="words"?"on":""}" onclick="showLearn('words')">📖 ศัพท์</button></div>
+    <div id="lbody">${learnBody(cat)}</div>
+    <div class="cost" style="margin-top:14px">เนื้อหาตรวจเมื่อ ธ.ค. 2569 · กฎภาษีเปลี่ยนได้ทุกปี ควรยืนยันกับกรมสรรพากรหรือ บลจ. ก่อนตัดสินใจ</div>`);
+}
+
+/* โหมดเพื่อน: อธิบายง่าย ใช้ตัวอย่างจากพอร์ตจริง และใช้รุ่น Haiku ที่ถูกกว่า (เมื่อไม่ได้ค้นเว็บ) */
+const FRIEND_MODEL="claude-haiku-5-5";
+const friendPrompt=()=>`\nโหมดเพื่อนมือใหม่: ผู้ใช้เป็นมือใหม่ที่ไม่มีเวลาศึกษาเอง และอาจอายที่จะถาม ตอบเหมือนเพื่อนที่รู้เรื่องการเงินคุยกันสบายๆ
+- ไม่มีคำถามไหนโง่ ห้ามตัดสินหรือทำให้รู้สึกว่าควรรู้อยู่แล้ว
+- ใช้ภาษาง่าย ถ้าจำเป็นต้องใช้ศัพท์เทคนิค ให้อธิบายในวงเล็บทันที
+- ยกตัวอย่างเป็นตัวเลขบาทเสมอ ถ้าผู้ใช้มีพอร์ต ให้ใช้กองและยอดเงินจริงของผู้ใช้เป็นตัวอย่าง
+- เปิดด้วยคำตอบตรงๆ 1–2 ประโยค แล้วค่อยอธิบาย ปิดด้วยบรรทัด "จำง่ายๆ:" หนึ่งบรรทัด
+- ยาวไม่เกินประมาณ 12 บรรทัด
+- เรื่องภาษี ให้ยึดข้อเท็จจริงด้านล่าง และแนะนำให้ยืนยันกับกรมสรรพากรเมื่อเป็นการตัดสินใจจริง
+[ข้อเท็จจริงที่ตรวจแล้ว ธ.ค. 2569]
+- บุคคลธรรมดา: กำไรจากการขายหน่วยลงทุนกองทุนรวมไทย (รวมกอง FIF ที่ลงทุนต่างประเทศ) ไม่ต้องเสียภาษี ยกเว้นขายกองลดหย่อนผิดเงื่อนไข · เงินปันผลกองทุนรวมถูกหัก ณ ที่จ่าย 10% ไม่ได้เครดิตภาษี · ชนิดขายคืนอัตโนมัติ กำไรส่วนที่ขายคืนไม่เสียภาษี
+- กฎนำเงินได้ต่างประเทศเข้าไทยต้องเสียภาษี (เงินได้ตั้งแต่ปี 2567) กระทบคนที่ลงทุนต่างประเทศเองโดยตรง ไม่ใช่ผู้ถือกองทุนรวมไทย
+- ภาษีปันผลต่างประเทศถูกหักที่ระดับกองทุนและสะท้อนใน NAV แล้ว
+- ค่าใช้จ่ายรวม (TER) หักจาก NAV ทุกวัน ผลตอบแทนที่แสดงหักค่าธรรมเนียมแล้ว · ค่าธรรมเนียมขาย/รับซื้อคืนเก็บตอนทำรายการ · กองฟีดเดอร์มีค่าใช้จ่ายกองแม่อีกชั้น ดู factsheet หัวข้อค่าธรรมเนียมกองทุนหลัก
+- RMF: ไม่เกิน ${TAX.pct}% ของเงินได้ รวมกองทุนเกษียณอื่นไม่เกิน ${TAX.rmfCap.toLocaleString()} บาท ถือ ≥5 ปีและขายเมื่ออายุ 55 · ThaiESG+ThaiESGX: เงินใหม่รวมกันไม่เกิน ${TAX.pct}% และ ${TAX.esgCap.toLocaleString()} บาท ถือ 5 ปีนับจากวันซื้อแต่ละครั้ง · SSF เงินใหม่ไม่ได้ลดหย่อนแล้ว (สิทธิถึงปีภาษี 2567)
+- กองลดหย่อนต้องซื้อภายในปีภาษี แต่ บลจ. มักปิดรับคำสั่งก่อน 31 ธ.ค. หลายวัน
+- ระดับความเสี่ยง ก.ล.ต. 1–8 (8+ = ซับซ้อน) · กองต่างประเทศมักได้เงินหลังขาย T+3 ถึง T+5`;
+const FOLLOW=[["ยังงงอยู่","ยังงงอยู่ อธิบายให้ง่ายกว่านี้อีกหน่อย เหมือนเล่าให้คนไม่รู้เรื่องการเงินเลยฟัง"],["ขอตัวอย่างเป็นตัวเลข","ขอตัวอย่างเป็นตัวเลขบาทให้เห็นภาพหน่อย"],["แล้วกับพอร์ตฉันล่ะ?","แล้วเรื่องนี้เกี่ยวกับพอร์ตของฉันยังไง ต้องทำอะไรไหม"]];
+const FRIEND_QUICK=["ค่าธรรมเนียมจัดการ ฉันจ่ายตอนไหน?","ซื้อกองต่างประเทศ ต้องเสียภาษีไหม?","กองฟีดเดอร์คืออะไร?","พอร์ตติดลบ ควรขายไหม?","RMF กับ ThaiESG เลือกอะไรดี?"];
+function askFriend(text){if(!getSettings().friend)setSettings({friend:true});go("ai");setTimeout(()=>chatSend(text),60);}
+
+/* การ์ด "กองนี้คิดเงินคุณยังไง" — แปลงค่าธรรมเนียมทุกอย่างเป็นบาท (ฟรี) */
+function feeOf(f,re){const x=(f.ff||[]).find(r=>re.test(r[0]));if(!x)return null;return x[2]!=null?{v:+x[2],max:false}:x[1]!=null?{v:+x[1],max:true}:null;}
+const isFeeder=f=>(f.sp||[]).some(s=>/ฟีดเดอร์|Feeder/i.test(s));
+const isForeign=f=>f.a==="global_equity"||isFeeder(f)||/ต่างประเทศ|โกลบอล|global|world/i.test((f.th||"")+" "+(f.en||""));
+function feeCard(i){
+  const f=FDB.funds[i];if(!f)return "";
+  const held=getHoldings().find(h=>h.code===f.c||f.cls.includes(h.code));
+  const amt=held&&held.value>0?Math.round(held.value):10000;
+  const notes=[];
+  if(isFeeder(f))notes.push(`นี่คือ${gl("feeder","กองฟีดเดอร์")} ไปซื้อกองแม่ต่างประเทศ ค่าใช้จ่ายของกองแม่ถูกหักอีกชั้นในราคากองแม่ ไม่รวมในตัวเลขด้านบน ดู factsheet หัวข้อค่าธรรมเนียมกองทุนหลัก`);
+  if(isForeign(f))notes.push(`กอง${gl("fif","ต่างประเทศ")}ที่เป็นกองทุนรวมไทย: กำไรตอนขายไม่ต้องเสียภาษี ไม่ต้องยื่นภาษีเงินได้ต่างประเทศเอง แต่ผลตอบแทนขึ้นลงตาม${gl("hedge","ค่าเงินบาท")}ด้วย และขายแล้วมักได้เงินช้ากว่ากองไทย`);
+  if(f.tax==="RMF")notes.push(`${gl("rmf","RMF")}: ลดหย่อนภาษีได้ ต้องถือ 5 ปีขึ้นไปและขายเมื่ออายุ 55`);
+  else if(/ESG/i.test(f.tax||""))notes.push(`${gl("esg","ThaiESG")}: ลดหย่อนภาษีได้ ต้องถือ 5 ปีนับจากวันซื้อแต่ละครั้ง`);
+  else if(f.tax==="SSF")notes.push(`${gl("ssf","SSF")}: เงินซื้อใหม่ไม่ได้สิทธิลดหย่อนแล้ว`);
+  else if(f.taxCls==="SSF")notes.push(`กองนี้มี${gl("cls","ชนิดหน่วย")} SSF แยกต่างหาก แต่เงินซื้อใหม่ไม่ได้สิทธิลดหย่อนแล้ว`);
+  else if(f.taxCls)notes.push(`กองนี้มี${gl("cls","ชนิดหน่วย")} ${esc(f.taxCls)} แยกต่างหาก ถ้าจะใช้ลดหย่อนภาษีต้องซื้อชนิดนั้น`);
+  if(!f.tax)notes.push(`ถ้าเลือก${gl("div","ชนิดจ่ายปันผล")} จะถูกหักภาษี 10% ทุกครั้งที่ได้ปันผล ชนิดสะสมมูลค่ากำไรไม่โดนภาษี`);
+  return `<div class="feecard">
+    <div class="fch"><span>💸 กองนี้คิดเงินคุณยังไง</span><label>ถ้าลง <input id="fee-amt" inputmode="numeric" aria-label="จำนวนเงินที่ลงทุน" value="${amt.toLocaleString("th-TH")}" oninput="$('fee-rows').innerHTML=feeRows(${i},num(this.value))"> บาท</label></div>
+    <div id="fee-rows">${feeRows(i,amt)}</div>
+    ${notes.length?`<div class="fnotes">${notes.map(n=>`<div>• ${n}</div>`).join("")}</div>`:""}
+  </div>`;
+}
+function feeRows(i,amt){
+  const f=FDB.funds[i];amt=Math.max(0,amt||0);
+  const fr=feeOf(f,/Front-end/i), bk=feeOf(f,/Back-end/i), ter=f.ter!=null?f.ter:f.terMax, med=medianTer(f);
+  const mx=o=>o&&o.max?' <span class="small">(เพดาน)</span>':"";
+  const row=(l,v,sub)=>`<div class="kv"><span>${l}</span><span>${v}${sub?`<div class="small" style="font-weight:500">${sub}</div>`:""}</span></div>`;
+  const yr5=ter!=null?amt*(1-Math.pow(1-ter/100,5)):null;
+  return row(`ตอนซื้อ (${gl("front","ค่าธรรมเนียมขาย")})`,fr?(fr.v===0?"ไม่เสีย":baht(amt*fr.v/100)+mx(fr)):"ไม่มีข้อมูล")
+   +row(`ทุกปี (${gl("ter","ค่าใช้จ่ายรวม")})`,ter!=null?"≈ "+baht(amt*ter/100)+" / ปี":"ไม่มีข้อมูล",ter!=null?`${ter}% ต่อปี หักจาก NAV อัตโนมัติ${med!=null?` · กองกลุ่มเดียวกันกลางๆ ${med}%${ter>med*1.3?" (แพงกว่า)":ter<med*0.8?" (ถูกกว่า)":""}`:""}`:"")
+   +row(`ตอนขาย (${gl("back","ค่ารับซื้อคืน")})`,bk?(bk.v===0?"ไม่เสีย":baht(amt*bk.v/100)+mx(bk)):"ไม่มีข้อมูล")
+   +(yr5!=null?row("ถือ 5 ปี เสียรวมประมาณ","≈ "+baht(yr5+(fr?amt*fr.v/100:0)),"คิดจากเงินต้นคงที่ ถ้ากองโต ตัวเลขจริงจะมากขึ้นตาม"):"");
+}
 
 /* ════════════ PLAN ════════════ */
 /* กฎลดหย่อนปีภาษี 2569 (ตรวจเมื่อ พ.ย. 2569): RMF 30% ของเงินได้ รวมกองทุนเกษียณอื่นไม่เกิน 500,000
@@ -1671,7 +1852,7 @@ function viewPlan(){
   <div class="sec" style="margin-top:4px"><span class="ic">🎯</span>เป้าหมายการออม <span class="more" onclick="showGoalForm()">＋ เพิ่ม</span></div>
   ${goals.length?goals.map(viewGoal).join(""):`<div class="card muted">ตั้งเป้า เช่น เกษียณ ดาวน์บ้าน ทุนการศึกษา แล้วแอปจะคำนวณเงินที่ต้องลงทุนต่อเดือน พร้อมโอกาสที่จะถึงเป้า (คำนวณในเครื่อง ไม่เสียค่า AI)</div>`}
 
-  <div class="sec"><span class="ic">🔁</span>แผน DCA เดือนนี้ <span class="more" onclick="showDcaForm()">＋ เพิ่ม</span></div>
+  <div class="sec"><span class="ic">🔁</span>แผน ${gl("dca","DCA")} เดือนนี้ <span class="more" onclick="showDcaForm()">＋ เพิ่ม</span></div>
   <div class="card" style="padding:${dca.length?"4px 16px":"16px"}">${dca.length?dca.map(d=>{const done=dcaDone(d);return `<div class="hold" onclick="showDcaForm('${d.id}')">
       <div class="txi ${done?"buy":"open"}">${done?"✓":d.day}</div>
       <div style="flex:1;min-width:0"><div class="hn">${esc(d.code)}</div><div class="hs">${baht(num(d.amount))} ทุกวันที่ ${d.day}</div></div>
@@ -1682,9 +1863,9 @@ function viewPlan(){
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="lbl">ประหยัดภาษีได้ประมาณ</div><div style="font-size:26px;font-weight:700;color:var(--accent2)">${baht(tc.save)}</div><div class="small">จากยอดลดหย่อน ${baht(tc.deduct)} ที่อัตราภาษี ${s.taxRate}%</div></div><button class="mini" onclick="showTaxForm()">แก้ไขยอด</button></div>
     <div class="hr"></div>
-    <div class="arow"><div class="atop"><span class="aname">RMF</span><span class="apct">${baht(t.RMF)} <span style="color:var(--text3);font-weight:500">/ ${tc.inc>0||t.PVD>0?cap(tc.rmfLimit):"สูงสุด "+baht(TAX.rmfCap)}</span></span></div>${bar(t.RMF,tc.rmfLimit===Infinity?TAX.rmfCap:tc.rmfLimit)}
+    <div class="arow"><div class="atop"><span class="aname">${gl("rmf","RMF")}</span><span class="apct">${baht(t.RMF)} <span style="color:var(--text3);font-weight:500">/ ${tc.inc>0||t.PVD>0?cap(tc.rmfLimit):"สูงสุด "+baht(TAX.rmfCap)}</span></span></div>${bar(t.RMF,tc.rmfLimit===Infinity?TAX.rmfCap:tc.rmfLimit)}
       <div class="cost" style="margin-top:4px">${t.RMF>tc.rmfLimit?"เกินเพดาน ส่วนเกินลดหย่อนไม่ได้":"ซื้อได้อีก "+cap(tc.rmfLeft)}${t.PVD>0?" · หักกองทุนเกษียณอื่น "+baht(t.PVD)+" แล้ว":""}</div></div>
-    <div class="arow"><div class="atop"><span class="aname">ThaiESG และ ThaiESGX</span><span class="apct">${baht(t.ThaiESG)} <span style="color:var(--text3);font-weight:500">/ ${tc.inc>0?cap(tc.esgLimit):"สูงสุด "+baht(TAX.esgCap)}</span></span></div>${bar(t.ThaiESG,tc.esgLimit===Infinity?TAX.esgCap:tc.esgLimit)}
+    <div class="arow"><div class="atop"><span class="aname">${gl("esg","ThaiESG และ ThaiESGX")}</span><span class="apct">${baht(t.ThaiESG)} <span style="color:var(--text3);font-weight:500">/ ${tc.inc>0?cap(tc.esgLimit):"สูงสุด "+baht(TAX.esgCap)}</span></span></div>${bar(t.ThaiESG,tc.esgLimit===Infinity?TAX.esgCap:tc.esgLimit)}
       <div class="cost" style="margin-top:4px">${t.ThaiESG>tc.esgLimit?"เกินเพดาน ส่วนเกินลดหย่อนไม่ได้":"ซื้อได้อีก "+cap(tc.esgLeft)} · เงินใหม่ของสองกองนี้ใช้เพดานร่วมกัน</div></div>
     ${tc.inc>0?"":`<div class="small" style="margin:2px 0 10px">ใส่เงินได้ต่อปีใน <span class="link" onclick="showTaxForm()">แก้ไขยอด</span> เพื่อคิดเพดาน ${TAX.pct}% ของเงินได้ให้ตรงขึ้น</div>`}
     <div class="f" style="margin-top:6px"><div class="fl">อัตราภาษีขั้นสูงสุดของคุณ</div><select id="tax-rate" onchange="setSettings({taxRate:+this.value});render()">${[5,10,15,20,25,30,35].map(r=>`<option value="${r}" ${s.taxRate===r?"selected":""}>${r}%</option>`).join("")}</select></div>
