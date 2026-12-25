@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FundPlan">
-<meta name="theme-color" content="#0A0F1E">
+<meta name="theme-color" content="#101A3E">
 <title>FundPlan — ผู้ช่วยลงทุนกองทุน</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
@@ -352,6 +352,101 @@ details[open] summary::after{content:" ▴";}
 .otag{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;flex-shrink:0;}
 .otag.sell{background:var(--red-bg);color:var(--red);} .otag.buy{background:var(--teal-bg);color:var(--teal);}
 .imp{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:12px;margin-bottom:10px;}
+/* ════ ผิวแบบมีมิติ: แสงส่องจากด้านบน · ชิ้นที่กดได้นูน · ช่องกรอกบุ๋ม ════ */
+:root,[data-theme="dark"]{
+ --btn:linear-gradient(180deg,#F8DC9C,#DDAE4C); --btnedge:#8E6A1E;
+ --bg:#080D1C; --bg3:#141C3A; --card:#131C3B; --border:#243058;
+ --e1:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.5),0 12px 24px -10px rgba(0,0,0,.65);
+ --face:linear-gradient(180deg,#1A2549,#111935);
+ --well:inset 0 2px 5px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.05);
+ --keyface:linear-gradient(180deg,#25315F,#182147); --keyedge:#0B1128;
+ --page:radial-gradient(120% 60% at 50% -10%,#1B2A62 0%,rgba(27,42,98,0) 70%),#080D1C;
+}
+[data-theme="light"]{
+ --btn:linear-gradient(180deg,#3B57B8,#1D3A8F); --btnedge:#11245C; --bg2:#EDF1F9;
+ --bg:#E9EDF6; --bg3:#E3E8F3; --card:#FFFFFF; --border:#D8DEEC;
+ --e1:inset 0 1px 0 #fff,0 1px 1px rgba(24,36,84,.10),0 4px 8px -2px rgba(24,36,84,.08),0 18px 28px -14px rgba(24,36,84,.24);
+ --face:linear-gradient(180deg,#FFFFFF,#F8FAFE);
+ --well:inset 0 2px 4px rgba(24,36,84,.14),inset 0 -1px 0 #fff;
+ --keyface:linear-gradient(180deg,#FFFFFF,#EDF1F9); --keyedge:#C5CDE1;
+ --page:radial-gradient(120% 50% at 50% -8%,#CFDAF6 0%,rgba(207,218,246,0) 70%),#E9EDF6;
+}
+html,body{background:var(--bg);}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--page);pointer-events:none;}
+.topbar{border-bottom:none;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+.topbar .tt{font-size:21px;letter-spacing:-.3px;}
+.brand{box-shadow:0 6px 12px -4px rgba(0,0,0,.5);}
+.card,.alert,details{background:var(--face);border:none;box-shadow:var(--e1);}
+.card{border-radius:22px;padding:18px;} .alert{border-radius:16px;}
+.iconbtn{border:none;background:var(--keyface);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 var(--keyedge),0 6px 10px -3px rgba(0,0,0,.25);}
+/* การ์ดหลัก: แผ่นโลหะกรมท่า ขอบทอง */
+.card.hero{position:relative;overflow:hidden;border:none;border-radius:26px;padding:22px 20px 20px;
+ background:linear-gradient(115deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.075) 50%,rgba(255,255,255,0) 60%),radial-gradient(90% 90% at 88% 0%,#3650B4 0%,rgba(54,80,180,0) 65%),linear-gradient(165deg,#1E2D6B,#0E1739 75%);
+ box-shadow:inset 0 1.5px 0 rgba(255,226,160,.65),inset 0 0 0 1px rgba(239,203,126,.22),inset 0 -2px 0 rgba(0,0,0,.4),0 3px 0 #0A1130,0 26px 36px -16px rgba(9,16,50,.75);}
+.hero .bigval{font-size:42px;letter-spacing:-1.2px;background:linear-gradient(180deg,#fff 35%,#C9D4F6);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));}
+.hstats{border-top:none;background:rgba(5,10,32,.38);border-radius:15px;padding:11px 13px;box-shadow:inset 0 2px 5px rgba(0,0,0,.4),inset 0 -1px 0 rgba(255,255,255,.08);}
+.hero .btn.gho{border:none;background:linear-gradient(180deg,#3C4E9A,#2A3A7C);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 3px 0 #131D49,0 8px 12px -4px rgba(0,0,0,.5);}
+.hero .btn.gho:first-child{background:linear-gradient(180deg,#F8DC9C,#DDAE4C);color:#251A02;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 #8E6A1E,0 8px 12px -4px rgba(0,0,0,.5);}
+.gchart svg path:last-of-type{filter:drop-shadow(0 5px 4px rgba(0,0,0,.55));}
+.htabs{background:var(--bg3);box-shadow:var(--well);border-radius:16px;padding:5px;}
+.htabs button{border-radius:12px;} .htabs button.on{background:var(--keyface);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 5px rgba(0,0,0,.28);}
+.track,.wbar{box-shadow:var(--well);} .track{height:11px;border-radius:6px;} .wbar{height:6px;border-radius:3px;}
+.fill,.wbar i{border-radius:6px;background-image:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 50%,rgba(0,0,0,.2))!important;}
+.tmark{height:17px;}
+.fic{color:#fff;background:var(--c,var(--accent));background:linear-gradient(160deg,color-mix(in srgb,var(--c,var(--accent)) 82%,#fff),color-mix(in srgb,var(--c,var(--accent)) 78%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18),0 5px 9px -3px rgba(0,0,0,.4);text-shadow:0 1px 1px rgba(0,0,0,.3);}
+.alloc{gap:12px;} .donut{width:152px;height:128px;}
+.lg i{width:11px;height:11px;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);}
+.sec{font-size:17px;} .ic{display:none;}
+.banner{border:none!important;border-radius:16px;box-shadow:var(--e1);}
+input,select{box-shadow:var(--well);border-color:transparent;}
+/* แถบล่างลอย */
+.nav{bottom:max(12px,env(safe-area-inset-bottom));width:calc(100% - 28px);max-width:412px;border:none;border-radius:26px;padding:8px;background:var(--face);backdrop-filter:none;box-shadow:var(--e1),0 20px 34px -8px rgba(5,10,30,.5);}
+.nav .ni{filter:none;opacity:1;width:48px;height:32px;border-radius:12px;} .nav .ni svg{width:23px;height:23px;}
+.nav button.on .ni{background:var(--btn);color:var(--on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 0 var(--btnedge),0 6px 9px -3px rgba(0,0,0,.4);}
+.topbar{background:linear-gradient(180deg,var(--bg) 82%,transparent);padding-bottom:16px;}
+[data-theme="dark"] .topbar{background:linear-gradient(180deg,#101A3E,#0D1532 80%,transparent);}
+[data-theme="light"] .topbar{background:linear-gradient(180deg,#D9E1F6,#DFE6F6 80%,transparent);}
+
+.scroll{padding-bottom:calc(128px + env(safe-area-inset-bottom));}
+#app::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(74px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 35%,transparent);z-index:24;pointer-events:none;}
+.chat{height:calc(100vh - 68px - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100dvh - 68px - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+.cbar{background:none;border-top:none;padding-bottom:8px;}
+.cmpbar,.updbar{bottom:calc(104px + env(safe-area-inset-bottom));border:none;box-shadow:inset 0 1px 0 rgba(255,226,160,.5),0 3px 0 #0A1130,0 16px 26px -8px rgba(5,10,30,.6);}
+.toast{bottom:calc(112px + env(safe-area-inset-bottom));}
+.ico{width:1.2em;height:1.2em;vertical-align:-.24em;flex-shrink:0;}
+.iconbtn .ico{width:20px;height:20px;}
+.btn,.mini,.send,.iconbtn{transition:transform .09s,box-shadow .09s;}
+.btn.pri,.send{background:var(--btn);color:var(--on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 var(--btnedge),0 9px 13px -5px rgba(0,0,0,.4);}
+.btn.gho,.mini,.qchip,.stog,.follow button,.lcats button{border:none;background:var(--keyface);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 2px 0 var(--keyedge),0 6px 9px -5px rgba(0,0,0,.35);}
+.mini,.follow button{color:var(--accent2);}
+.btn.dan{box-shadow:inset 0 0 0 1px var(--red-bg);}
+.btn{margin-bottom:3px;}
+.btn.pri:active,.btn.gho:active,.hero .btn.gho:active,.send:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 var(--btnedge),0 2px 4px rgba(0,0,0,.3);}
+.mini:active,.qchip:active,.stog:active,.iconbtn:active,.follow button:active{transform:translateY(2px);}
+.stog.on{background:var(--teal-bg);box-shadow:var(--well);}
+.lcats button.on{background:var(--btn);color:var(--on-accent);}
+.lcats,.qchips{padding-bottom:12px;}
+.seg{border:none;box-shadow:var(--well);} .seg button.on{background:var(--btn);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 4px rgba(0,0,0,.3);}
+input[type=checkbox]{box-shadow:none;}
+.sheet{border:none;border-radius:28px 28px 0 0;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.12),0 -18px 40px rgba(0,0,0,.4);}
+.sheet .card{background:var(--face);} .sheetx{border:none;background:var(--keyface);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 2px 0 var(--keyedge);}
+.lq,.feecard,.imp,.sug,.opt,.learnbtn{border:none;background:var(--face);box-shadow:var(--e1);}
+.lq{border-radius:16px;} .opt{border-radius:16px;padding:16px;} .opt:active{transform:translateY(2px);}
+.learnbtn>span:first-child{color:var(--accent2);}
+.glpop{border:none;border-radius:22px;background:var(--face);box-shadow:var(--e1),0 0 0 1px var(--accent-line),0 24px 44px rgba(0,0,0,.45);}
+.ai{border:none;border-radius:16px;box-shadow:inset 0 0 0 1px var(--accent-line);} .msg.ai{box-shadow:none;}
+.msg.ai .bub{border:none;background:var(--face);box-shadow:var(--e1);border-radius:18px 18px 18px 6px;}
+.msg.user .bub{border:none;background:linear-gradient(165deg,#2C409A,#16235A);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 14px -6px rgba(0,0,0,.45);border-radius:18px 18px 6px 18px;}
+.msg .av{border:none;background:var(--btn);color:var(--on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 6px -2px rgba(0,0,0,.4);}
+.advice,.rleg>div,.glx{box-shadow:var(--well);} .rleg>div>div{background:none;padding:0;}
+.coach{box-shadow:var(--e1),0 0 0 1.5px var(--amber);}
+.range .rt{box-shadow:var(--well);} .range .rm{box-shadow:0 3px 6px rgba(0,0,0,.4);}
+.empty .ei .ico{width:52px;height:52px;color:var(--accent2);}
+.setup .brand{border-radius:26px;box-shadow:0 18px 28px -10px rgba(0,0,0,.6);}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scaleY(.72);}to{opacity:1;transform:none;}}
+@keyframes sheen{from{background-position:-260px 0,0 0,0 0;}to{background-position:0 0,0 0,0 0;}}
+.enter .donut{animation:rise .6s .1s cubic-bezier(.2,1.3,.4,1) both;transform-origin:50% 80%;}
+.enter .card.hero{animation:sheen .9s ease-out;}
 </style>
 </head>
 <body>
@@ -366,7 +461,7 @@ details[open] summary::after{content:" ▴";}
    ข้อมูลเก็บในเบราว์เซอร์ (localStorage) · AI ผ่าน Claude API
 ═══════════════════════════════════════════════════════ */
 
-const APP_VERSION="2026.12.25.3"; // เปลี่ยนทุกครั้งที่อัปไฟล์ใหม่ — ใช้ตรวจว่ามีเวอร์ชันใหม่
+const APP_VERSION="2026.12.25.4"; // เปลี่ยนทุกครั้งที่อัปไฟล์ใหม่ — ใช้ตรวจว่ามีเวอร์ชันใหม่
 const MODEL="claude-sonnet-5-5";
 const PRICE={in:2,out:10,search:0.01};   // USD ต่อ 1M token / ต่อการค้น 1 ครั้ง (Sonnet 5.5)
 const PRICES={"claude-haiku-5-5":{in:0.1,out:0.5,search:0.01}}; // Haiku 5.5 (prompt ≤100K token) ตรวจ ธ.ค. 2569
@@ -890,11 +985,11 @@ const TITLES={home:["พอร์ตของฉัน","ภาพรวม ส�
 function applyTheme(){
   const t=getSettings().theme;
   document.documentElement.setAttribute("data-theme",t);
-  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="light"?"#F2F4F9":"#0A0F1E";
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="light"?"#D9E1F6":"#101A3E";
 }
 function render(){
   applyTheme();
-  const app=$("app");
+  const app=$("app");app.classList.toggle("enter",state.enter!==false);state.enter=false;
   if(!getProfile()){app.innerHTML=`<div class="setup" id="setup"></div>`;renderSetup(0);return;}
   const[t,sub]=TITLES[state.tab];
   app.innerHTML=`
@@ -909,7 +1004,7 @@ function render(){
   if(state.tab==="funds")bindFunds();
   drawCmpBar();
 }
-function go(tab){state.tab=tab;render();window.scrollTo(0,0);}
+function go(tab){state.tab=tab;state.enter=true;render();window.scrollTo(0,0);}
 function toggleTheme(){setSettings({theme:getSettings().theme==="light"?"dark":"light"});render();}
 /* ── bottom sheet: ปิดได้ด้วยปุ่ม ✕ · แตะพื้นหลัง · ปัดลง · ปุ่มย้อนกลับ · Esc ── */
 let sheetHist=false, skipPop=0, pendingBack=null;
@@ -1026,7 +1121,7 @@ function viewOverview(port,due){
   <div class="sec"><span class="ic">💼</span>กองทุนในพอร์ต <span class="more" onclick="showHoldingForm()">＋ เพิ่ม</span></div>
   <div class="card" style="padding:4px 16px">${port.items.map(i=>{const w=port.totalValue>0?i.value/port.totalValue*100:0;return `
     <div class="hold" onclick="showHoldingDetail('${i.id}')">
-      <div class="fic" style="background:${assetColor(i.asset)}26;color:${assetColor(i.asset)}">${esc(i.code[0]||"?")}</div>
+      <div class="fic" style="--c:${assetColor(i.asset)}">${esc(i.code[0]||"?")}</div>
       <div style="flex:1;min-width:0"><div class="hn">${esc(i.code)}</div><div class="hs">${assetLabel(i.asset)} · ${Math.round(w)}% ของพอร์ต</div><div class="wbar"><i style="width:${w}%;background:${assetColor(i.asset)}"></i></div></div>
       <div><div class="hv num">${baht(i.value)}</div><div class="hp num ${i.pl>=0?"up":"down"}">${pct(i.plPct)}</div></div>
     </div>`;}).join("")}</div>
@@ -1051,10 +1146,16 @@ function viewEmptyHome(){
     <div class="row"><button class="btn gho flex" onclick="pickImage()">📸 นำเข้าจากภาพหน้าจอ</button><button class="btn gho flex" onclick="showHoldingForm()">＋ เพิ่มเอง</button></div>
     <div id="starter-out" style="margin-top:14px">${st?viewStarter(st):""}</div>`;
 }
+/* วงแหวน 3 มิติ: เอียงเล็กน้อย ขนาดชิ้นที่เห็นจึงคลาดจากจริงนิดหน่อย ต้องแสดงคู่กับตัวเลข % เสมอ */
 function donut(parts,center,sub){
-  const R=44,C=2*Math.PI*R;let off=0;
-  const segs=parts.filter(p=>p.pct>0.2).map(p=>{const len=C*p.pct/100,s=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${p.color}" stroke-width="15" stroke-dasharray="${Math.max(0,len-1.6).toFixed(2)} ${(C-Math.max(0,len-1.6)).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"/>`;off+=len;return s;}).join("");
-  return `<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="สัดส่วนสินทรัพย์"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--bg3)" stroke-width="15"/>${segs}<text x="60" y="59" text-anchor="middle" font-size="19" font-weight="700" fill="var(--text)">${center}</text><text x="60" y="76" text-anchor="middle" font-size="10.5" fill="var(--text3)">${sub}</text></svg>`;
+  const shade=(h,k)=>"rgb("+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*k)).join(",")+")";
+  const cx=76,cy=52,D=15,K=.68,P=(a,r,y)=>(cx+r*Math.cos(a)).toFixed(2)+" "+(cy+y+r*K*Math.sin(a)).toFixed(2);
+  const seg=(a,b,y)=>{const l=b-a>Math.PI?1:0;return `M${P(a,64,y)}A64 ${64*K} 0 ${l} 1 ${P(b,64,y)}L${P(b,35,y)}A35 ${35*K} 0 ${l} 0 ${P(a,35,y)}Z`;};
+  let a=-Math.PI/2,o="";const S=[];
+  parts.filter(p=>p.pct>0.2).forEach(p=>{const w=Math.min(p.pct,99.9)/100*2*Math.PI,g=Math.min(.012,w/4);S.push([a+g,a+w-g,p.color]);a+=w;});
+  for(let y=D;y>=1;y--)S.forEach(([p,q,c])=>o+=`<path d="${seg(p,q,y)}" fill="${shade(c,.52+.16*(1-y/D))}"/>`);
+  S.forEach(([p,q,c])=>o+=`<path d="${seg(p,q,0)}" fill="${c}"/><path d="${seg(p,q,0)}" fill="url(#dgl)"/>`);
+  return `<svg class="donut" viewBox="0 0 152 128" role="img" aria-label="สัดส่วนสินทรัพย์"><defs><linearGradient id="dgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="dsh"><stop offset=".55" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="76" cy="80" rx="74" ry="44" fill="url(#dsh)"/>${o}<text x="76" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">${center}</text><text x="76" y="70" text-anchor="middle" font-size="9.5" fill="var(--text2)">${sub}</text></svg>`;
 }
 function viewAllocation(port){
   const eff=effectiveAlloc(port.items), tgt=targetAlloc();
@@ -1077,13 +1178,13 @@ function viewRebalance(extra){
   if(extra>0){
     const buys=rows.filter(r=>r.buy>=1).sort((a,b)=>b.buy-a.buy);
     return `<div class="small" style="margin-bottom:6px">แบ่งเงิน ${baht(extra)} ไปเติมส่วนที่ขาด (ไม่ต้องขายของเดิม)</div>`+
-      buys.map(r=>`<div class="rb"><div class="fic" style="width:34px;height:34px;font-size:13px;background:${assetColor(r.asset)}26;color:${assetColor(r.asset)}">＋</div><div class="rn">${assetLabel(r.asset)}<div class="rs">ยังขาดอีก ${baht(r.diff)}</div></div><div class="rv up">${baht(r.buy)}</div></div>`).join("")+
+      buys.map(r=>`<div class="rb"><div class="fic" style="width:34px;height:34px;font-size:13px;--c:${assetColor(r.asset)}">＋</div><div class="rn">${assetLabel(r.asset)}<div class="rs">ยังขาดอีก ${baht(r.diff)}</div></div><div class="rv up">${baht(r.buy)}</div></div>`).join("")+
       `<div class="small" style="margin-top:8px">ให้ AI ช่วยเลือกกองที่จะซื้อได้ในแท็บ สุขภาพพอร์ต หรือ ถาม AI</div>`;
   }
   const moves=rows.filter(r=>Math.abs(r.diff)>=tol);
   if(!moves.length)return `<div class="muted">✅ สัดส่วนใกล้เคียงเป้าหมายแล้ว ยังไม่ต้องปรับ</div>`;
   return `<div class="small" style="margin-bottom:6px">ถ้าจะปรับให้ตรงเป้าหมายด้วยการสับเปลี่ยน/ซื้อขาย</div>`+
-    moves.map(r=>`<div class="rb"><div class="fic" style="width:34px;height:34px;font-size:13px;background:${assetColor(r.asset)}26;color:${assetColor(r.asset)}">${r.diff>0?"＋":"－"}</div><div class="rn">${assetLabel(r.asset)}<div class="rs">${Math.round(r.curPct)}% → ${r.target}%</div></div><div class="rv ${r.diff>0?"up":"down"}">${r.diff>0?"เพิ่ม":"ลด"} ${baht(Math.abs(r.diff))}</div></div>`).join("");
+    moves.map(r=>`<div class="rb"><div class="fic" style="width:34px;height:34px;font-size:13px;--c:${assetColor(r.asset)}">${r.diff>0?"＋":"－"}</div><div class="rn">${assetLabel(r.asset)}<div class="rs">${Math.round(r.curPct)}% → ${r.target}%</div></div><div class="rv ${r.diff>0?"up":"down"}">${r.diff>0?"เพิ่ม":"ลด"} ${baht(Math.abs(r.diff))}</div></div>`).join("");
 }
 
 /* ── ตรวจสุขภาพพอร์ต ── */
@@ -1167,7 +1268,7 @@ function viewStarter(p){
   return `<div class="ai"><div class="ail">🤖 พอร์ตเริ่มต้นที่ AI แนะนำ · ${fmtDate(p.date)}</div><div class="mdx">${md(p.intro)}</div></div>
     <div style="margin-top:10px">${(p.funds||[]).map((f,i)=>`<div class="card" style="padding:13px;margin-bottom:9px">
       <div style="display:flex;align-items:center;gap:11px">
-        <div class="fic" style="background:${assetColor(f.asset)}26;color:${assetColor(f.asset)}">${esc(String(f.code||"?")[0])}</div>
+        <div class="fic" style="--c:${assetColor(f.asset)}">${esc(String(f.code||"?")[0])}</div>
         <div style="flex:1;min-width:0"><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="hn">${esc(f.code)}</span><span class="tag p">${esc(f.weight)}%</span><span class="tag">${assetLabel(f.asset)}</span></div><div class="hs">${esc(f.name||"")}${f.amc?" · "+esc(f.amc):""}</div></div>
       </div>
       <div class="small" style="margin-top:8px">${esc(f.reason||"")}</div>
@@ -1188,7 +1289,7 @@ function viewFunds(){
     <button class="btn gho full" onclick="fdbState='idle';render()">🔄 ลองโหลดอีกครั้ง</button>`;
   const mb=getSettings().myBrokers||[];
   const sel=(id,cur,opts)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${cur===v?"selected":""}>${l}</option>`).join("")}</select>`;
-  return `<input id="fq" type="search" placeholder="🔍 ค้นรหัส ชื่อกอง หรือ บลจ." value="${esc(FSTATE.q)}" autocomplete="off">
+  return `<input id="fq" type="search" placeholder="ค้นรหัส ชื่อกอง หรือ บลจ." value="${esc(FSTATE.q)}" autocomplete="off">
     <div class="fgrid">
       ${sel("fa",FSTATE.a,[["all","ทุกประเภท"],...ASSET_KEYS.map(k=>[k,ASSET[k].label]),["other","อื่นๆ"]])}
       ${sel("fr",FSTATE.r,[["all","ทุกระดับเสี่ยง"],["low","เสี่ยงต่ำ (1–3)"],["mid","ปานกลาง (4–5)"],["high","สูง (6–8+)"]])}
@@ -1225,7 +1326,7 @@ function renderFundList(){
     <div class="card" style="padding:2px 14px">${L.slice(0,FSTATE.limit).map(f=>{
       const v=f.r[key], canBuy=mine.size&&f.sa.some(i=>mine.has(i));
       return `<div class="frow" onclick="showFundDB(${f.i})">
-        <div class="fic" style="background:${assetColor(f.a)}26;color:${assetColor(f.a)}">${esc((f.c||"?")[0])}</div>
+        <div class="fic" style="--c:${assetColor(f.a)}">${esc((f.c||"?")[0])}</div>
         <div style="flex:1;min-width:0"><div class="hn">${esc(f.c)} ${canBuy?'<span class="tag g">✓ ช่องทางของฉัน</span>':""}</div>
           <div class="hs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f.th||f.en)}</div>
           <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap"><span class="tag">${assetLabel(f.a)}</span>${f.rs?`<span class="tag ${f.rs<=3?"g":f.rs<=5?"a":"r"}">เสี่ยง ${riskTxt(f.rs)}</span>`:""}${f.tax?`<span class="tag t">${f.tax}</span>`:f.taxCls?`<span class="tag">มีชนิด ${f.taxCls}</span>`:""}<span class="tag cmpt ${CMP.includes(f.i)?"p":""}" role="button" onclick="event.stopPropagation();toggleCmp(${f.i})">${CMP.includes(f.i)?"✓ เทียบอยู่":"＋ เทียบ"}</span></div></div>
@@ -1249,7 +1350,7 @@ function showFundDB(i){
   const years=Object.keys(f.cal).sort((a,b)=>b-a);
   const cell=v=>v==null?'<td class="small">-</td>':`<td class="${v>=0?"up":"down"}" style="font-weight:700">${pctN(v)}</td>`;
   showSheet(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
-      <div class="fic" style="width:48px;height:48px;font-size:18px;background:${assetColor(f.a)}26;color:${assetColor(f.a)}">${esc((f.c||"?")[0])}</div>
+      <div class="fic" style="width:48px;height:48px;font-size:18px;--c:${assetColor(f.a)}">${esc((f.c||"?")[0])}</div>
       <div style="flex:1;min-width:0"><div style="font-size:19px;font-weight:700;word-break:break-all">${esc(f.c)}</div><div class="small">${esc(f.th||f.en)}</div></div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">${assetLabel(f.a)}</span>${f.rs?`<span class="tag ${f.rs<=3?"g":f.rs<=5?"a":"r"}">${gl("risk","ความเสี่ยงระดับ")} ${riskTxt(f.rs)}</span>`:""}${f.tax?`<span class="tag t">ลดหย่อนภาษี ${f.tax}</span>`:f.taxCls?`<span class="tag">มีชนิดหน่วย ${f.taxCls}</span>`:""}${held?'<span class="tag p">ในพอร์ตของคุณ</span>':""}</div>
     ${rets.length?`<div class="sec" style="margin-top:14px"><span class="ic">📈</span>ผลตอบแทน (% ต่อปี)</div>
@@ -1495,7 +1596,7 @@ function showHoldingDetail(id){
   const h=computePortfolio().items.find(x=>x.id===id);if(!h)return;
   const inf=infoOf(h.code);
   showSheet(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-      <div class="fic" style="width:48px;height:48px;font-size:18px;background:${assetColor(h.asset)}26;color:${assetColor(h.asset)}">${esc(h.code[0])}</div>
+      <div class="fic" style="width:48px;height:48px;font-size:18px;--c:${assetColor(h.asset)}">${esc(h.code[0])}</div>
       <div style="flex:1;min-width:0"><div style="font-size:19px;font-weight:700;word-break:break-all">${esc(h.code)}</div><div class="small">${esc(h.name||assetLabel(h.asset))}</div></div></div>
     <div class="card" style="padding:4px 14px">
       <div class="kv"><span>มูลค่าตอนนี้</span><span class="num">${baht(h.value)}</span></div>
@@ -2465,6 +2566,54 @@ if(location.protocol!=="file:"){
   setTimeout(()=>checkForUpdate(false),3000);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdate(false);});
 }
+
+/* ── ไอคอนลายเส้นชุดเดียวทั้งแอป: แทนอีโมจิในหน้าจอด้วย SVG (ไม่แตะข้อความคำตอบ AI และแชท) ── */
+const ICO={
+  home:"M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM9.5 20.5V14h5v6.5",
+  search:"M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3l5.2 5.2",
+  chat:"M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5zM8.5 10h.01M12 10h.01M15.5 10h.01",
+  target:"M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01",
+  sliders:"M4 7h9M18 7h2M4 17h2M11 17h9M15.5 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  spark:"M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM18.5 15.5v5M16 18h5",
+  camera:"M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2.5h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM12 16a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6z",
+  pencil:"M4 20l1-4.2L16.2 4.6a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8.2 19zM14 7l3 3",
+  key:"M8 20a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM11.2 12.3 19.5 4M16 7.5l2.8 2.8",
+  pulse:"M3 12h4l2.5-6.5 5 13L17 12h4",
+  bell:"M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4",
+  clip:"M8.5 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5h-2M9 3.5h6v3H9zM9 12h6M9 16h4",
+  sprout:"M12 20.5V11M12 13C12 9 9 6.5 4.5 6.5 4.5 11 7.5 13 12 13zM12 11c0-4 2.5-7 7.5-7 0 4.5-3 7-7.5 7z",
+  check:"M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM8 12.2l2.8 2.8L16 9.5",
+  warn:"M12 4 21 19.5H3zM12 10v4.5M12 17h.01",
+  eye:"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  refresh:"M20 11a8 8 0 0 0-14.5-4L4 9M4 4.5V9h4.5M4 13a8 8 0 0 0 14.5 4L20 15M20 19.5V15h-4.5",
+  bulb:"M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6h5.4c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3.5z",
+  doc:"M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5M9 12.5h6M9 16.5h6",
+  bank:"M3.5 9.5 12 4l8.5 5.5zM5.5 10v7M10 10v7M14 10v7M18.5 10v7M3.5 20h17",
+  cal:"M4.5 6h15v14h-15zM4.5 10.5h15M8.5 3.5v4M15.5 3.5v4",
+  trash:"M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13.5h9l1-13.5M10.5 11v5.5M13.5 11v5.5",
+  sun:"M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  moon:"M19.5 14A8 8 0 0 1 10 4.5 8 8 0 1 0 19.5 14z",
+  book:"M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-14C17 4.5 14 5 12 6.5zM12 6.5v14",
+  coin:"M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM14.8 9.2c-.5-1-1.5-1.5-2.8-1.5-1.7 0-2.8.8-2.8 2.1 0 3 5.8 1.3 5.8 4.3 0 1.3-1.2 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.7M12 6v1.7M12 16.3V18",
+  globe:"M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17",
+  rain:"M7 15a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.3 3.3 0 0 1 17.5 15zM8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5",
+  clock:"M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7v5l3.5 2",
+  link:"M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  down:"M12 4v11M7.5 11l4.5 4.5 4.5-4.5M4.5 20h15", up:"M12 15.5V4.5M7.5 9 12 4.5 16.5 9M4.5 20h15",
+  share:"M7 17 17 7M9 7h8v8", swap:"M4 8.5h14M15 5l3.5 3.5L15 12M20 15.5H6M9 12l-3.5 3.5L9 19",
+  plus:"M12 5v14M5 12h14", minus:"M5 12h14", pause:"M9 6v12M15 6v12"
+};
+const EMO={"🏠":"home","🔍":"search","🔎":"search","🙋":"chat","🎯":"target","⚙":"sliders","🤖":"spark","✨":"spark","📸":"camera","✏":"pencil","🔑":"key","🩺":"pulse","🔔":"bell","📋":"clip","📝":"clip","🌱":"sprout","✅":"check","👍":"check","⚠":"warn","📶":"warn","🔭":"eye","🔄":"refresh","💡":"bulb","📄":"doc","🧾":"doc","🗂":"doc","🏦":"bank","💳":"coin","💸":"coin","📅":"cal","🗑":"trash","☀":"sun","🌙":"moon","📚":"book","📖":"book","🌏":"globe","🌧":"rain","⏰":"clock","⏳":"clock","🔗":"link","⬇":"down","⬆":"up","↗":"share","🔁":"swap","🟢":"plus","🟠":"minus","⏸":"pause"};
+const EMO_RE=new RegExp("("+Object.keys(EMO).join("|")+")\\uFE0F?","gu");
+const icoSvg=n=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
+function iconize(root){
+  if(root.nodeType===3){const p=root.parentNode;if(!p)return;EMO_RE.lastIndex=0;
+    if(!EMO_RE.test(root.data)||p.closest(".msg .bub,.ai .mdx:not(.ei),script,style,textarea,option,svg"))return;
+    const t=document.createElement("template");t.innerHTML=esc(root.data).replace(EMO_RE,(_,e)=>icoSvg(EMO[e]));root.replaceWith(t.content);return;}
+  if(root.nodeType!==1)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(iconize);
+}
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.isConnected)iconize(n);}))).observe(document.body,{childList:true,subtree:true});
 
 migrate();
 migrate3();
