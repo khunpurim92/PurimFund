@@ -116,6 +116,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* banners & alerts */
 .banner{padding:12px 14px;border-radius:13px;font-size:13.5px;font-weight:600;margin-bottom:12px;cursor:pointer;display:flex;gap:10px;align-items:center;}
+.banner.bad{background:var(--red-bg);color:var(--red);}
+.banner>span{flex:1;min-width:0;}
 .banner.warn{background:var(--amber-bg);color:var(--amber);}
 .banner.info{background:var(--accent-bg);color:var(--accent2);border:1px solid var(--accent-line);}
 .alert{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:13px;margin-bottom:8px;}
@@ -337,6 +339,8 @@ details[open] summary::after{content:" ▴";}
 .fch label{font-size:12.5px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:6px;}
 .fch input{width:96px;padding:6px 8px;font-size:13.5px;text-align:right;}
 .fnotes{font-size:13px;line-height:1.6;color:var(--text2);border-top:1px solid var(--border);padding:9px 0 4px;display:flex;flex-direction:column;gap:5px;}
+.advice{margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:var(--bg3);font-size:13.5px;line-height:1.65;}
+.advice .ap{margin:3px 0;}
 .imp{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:12px;margin-bottom:10px;}
 </style>
 </head>
@@ -352,7 +356,7 @@ details[open] summary::after{content:" ▴";}
    ข้อมูลเก็บในเบราว์เซอร์ (localStorage) · AI ผ่าน Claude API
 ═══════════════════════════════════════════════════════ */
 
-const APP_VERSION="2026.12.25.1"; // เปลี่ยนทุกครั้งที่อัปไฟล์ใหม่ — ใช้ตรวจว่ามีเวอร์ชันใหม่
+const APP_VERSION="2026.12.25.2"; // เปลี่ยนทุกครั้งที่อัปไฟล์ใหม่ — ใช้ตรวจว่ามีเวอร์ชันใหม่
 const MODEL="claude-sonnet-5-5";
 const PRICE={in:2,out:10,search:0.01};   // USD ต่อ 1M token / ต่อการค้น 1 ครั้ง (Sonnet 5.5)
 const PRICES={"claude-haiku-5-5":{in:0.1,out:0.5,search:0.01}}; // Haiku 5.5 (prompt ≤100K token) ตรวจ ธ.ค. 2569
@@ -539,7 +543,7 @@ async function loadFundDB(){
     FDB={updated:j.updated,agents:j.agents,agentCount:cnt,funds:j.funds,byKey};
     fdbState="ok";
   }catch(e){fdbState="missing";}
-  if(["funds","settings"].includes(state.tab)&&!$("overlay"))render();
+  if(["funds","settings","plan","home"].includes(state.tab)&&!$("overlay"))render();
   return FDB;
 }
 const dbFund=code=>FDB?FDB.byKey.get(String(code||"").trim().toUpperCase())||null:null;
@@ -615,6 +619,9 @@ function buildAlerts(){
   port.items.forEach(i=>{if(i.invested>0&&i.plPct<=-s.lossAlert)out.push({c:"var(--red)",t:`${i.code} ขาดทุน ${Math.abs(Math.round(i.plPct))}%`,s:`เกินระดับเตือน ${s.lossAlert}% ที่ตั้งไว้ · ลองให้ AI ช่วยดูว่าควรถือต่อหรือไม่`});});
   if(port.oldest==="2000-01-01")out.push({c:"var(--amber)",t:"ตรวจมูลค่าพอร์ตอีกครั้ง",s:"ย้ายข้อมูลจากเวอร์ชันเดิมแล้ว แต่มูลค่าเดิมคำนวณจาก NAV ตัวอย่าง · กด ✏️ แก้มูลค่า หรือ 📸 อัปเดตจากภาพ"});
   else if(daysSince(port.oldest)>STALE_DAYS)out.push({c:"var(--text3)",t:"มูลค่าพอร์ตไม่ได้อัปเดตนาน",s:`บางกองอัปเดตล่าสุด ${fmtDate(port.oldest)} · แคปหน้าจอพอร์ตจากแอปธนาคารเพื่ออัปเดตได้`});
+  { const n=new Date(), tc=taxCalc(), left=(tc.rmfLeft===Infinity?0:tc.rmfLeft)+(tc.esgLeft===Infinity?0:tc.esgLeft);
+    if((n.getMonth()===11||(n.getMonth()===10&&n.getDate()>=15))&&tc.inc>0&&left>0&&s.taxRate>5)
+      out.unshift({c:taxDaysLeft()<=10?"var(--red)":"var(--amber)",t:`ลดหย่อนภาษี: เหลือ ${taxDaysLeft()} วันถึงสิ้นปี`,s:`ยังซื้อ RMF/ThaiESG ได้อีก ${baht(left)} ประหยัดภาษีได้ราว ${baht(left*s.taxRate/100)} · บลจ. มักปิดรับก่อน 31 ธ.ค. ดูที่แท็บ วางแผน`}); }
   const u=monthUsage();
   if(s.budget>0&&u.thb>=s.budget*0.8)out.push({c:"var(--amber)",t:"ค่า AI ใกล้ครบวงเงินเดือนนี้",s:`ใช้ไป ${baht(u.thb)} จาก ${baht(s.budget)}`});
   return out;
@@ -1793,6 +1800,59 @@ function taxCalc(){
   const rmfUse=Math.min(t.RMF,rmfLimit), esgUse=Math.min(t.ThaiESG,esgLimit);
   return {t,inc,rmfLimit,esgLimit,rmfUse,esgUse,deduct:rmfUse+esgUse,save:(rmfUse+esgUse)*s.taxRate/100,rmfLeft:Math.max(0,rmfLimit-t.RMF),esgLeft:Math.max(0,esgLimit-t.ThaiESG),over:t.RMF>rmfLimit||t.ThaiESG>esgLimit};
 }
+/* ── ภาษี: ยอดจากรายการซื้อในแอป · นับถอยหลังสิ้นปี · คำแนะนำ RMF/ThaiESG (ฟรี ไม่ใช้ AI) ── */
+function taxTypeOf(code){
+  const c=String(code||"").toUpperCase();
+  if(/RMF/.test(c))return "RMF";
+  if(/ESG/.test(c))return "ThaiESG";
+  if(/SSF/.test(c))return "SSF";
+  const f=dbFund(c);
+  if(f&&f.tax)return /ESG/i.test(f.tax)?"ThaiESG":f.tax;
+  return null;
+}
+function taxFromTx(){
+  const y=String(new Date().getFullYear()), o={RMF:0,ThaiESG:0,n:0};
+  getTx().forEach(t=>{
+    if(!t.date||t.date.slice(0,4)!==y)return;
+    const tt=taxTypeOf(t.code);if(tt!=="RMF"&&tt!=="ThaiESG")return;
+    const a=t.type==="buy"||t.type==="open"?t.amount:t.type==="sell"?-t.amount:0;
+    if(a){o[tt]+=a;o.n++;}
+  });
+  o.RMF=Math.max(0,o.RMF);o.ThaiESG=Math.max(0,o.ThaiESG);
+  return o;
+}
+function useTaxFromTx(){const a=taxFromTx(),t=getTax();LS.set(K.tax,{...t,year:TAX.year,RMF:a.RMF,ThaiESG:a.ThaiESG});render();toast("ใช้ยอดจากรายการซื้อแล้ว");}
+function taxDaysLeft(){const n=new Date(),end=new Date(n.getFullYear(),11,31);return Math.round((end-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);}
+function taxCountdown(tc){
+  const d=taxDaysLeft(), m=new Date().getMonth();
+  if(m<9)return "";
+  const left=(tc.rmfLeft===Infinity?0:tc.rmfLeft)+(tc.esgLeft===Infinity?0:tc.esgLeft);
+  const urgent=d<=10;
+  return `<div class="banner ${urgent?"bad":"warn"}" style="cursor:default"><span>⏰ <b>เหลือ ${d} วัน</b> ถึง 31 ธ.ค. ${beYear()} ซึ่งเป็นวันสุดท้ายของปีภาษี แต่ บลจ. และแอปธนาคารส่วนใหญ่ปิดรับคำสั่งซื้อกองลดหย่อนก่อนหลายวัน${urgent?" ถ้ายังจะซื้อ ควรสั่งภายในวันนี้หรือพรุ่งนี้ และเช็กวันตัดรอบในแอปที่ซื้อ":" ควรเช็กวันตัดรอบในแอปที่ซื้อ"}${tc.inc>0&&left>0?` · ยังซื้อได้อีกรวม ${baht(left)}`:""}</span></div>`;
+}
+/* กองลดหย่อนค่าธรรมเนียมต่ำ จากคลัง ก.ล.ต. */
+function cheapTaxFunds(kind,asset,n=3){
+  if(!FDB)return [];
+  const ok=f=>kind==="RMF"?f.tax==="RMF":/ESG/i.test(f.tax||"");
+  let L=FDB.funds.filter(f=>ok(f)&&f.ter!=null&&(!asset||f.a===asset));
+  const seasoned=L.filter(f=>f.r["3y"]!=null);if(seasoned.length>=n)L=seasoned;
+  return L.sort((a,b)=>a.ter-b.ter).slice(0,n);
+}
+function taxAdvice(tc){
+  const s=getSettings(), age=num(s.age), rate=s.taxRate;
+  const rmfL=tc.rmfLeft===Infinity?null:tc.rmfLeft, esgL=tc.esgLeft===Infinity?null:tc.esgLeft;
+  const pts=[];
+  if(!(tc.inc>0))pts.push(`ใส่<span class="link" onclick="showTaxForm()">เงินได้ทั้งปี</span>ก่อน แอปจะบอกได้ว่ายังซื้อได้อีกเท่าไรโดยไม่เกินสิทธิ์`);
+  if(rate<=5)pts.push(`อัตราภาษีขั้นสูงสุดของคุณ ${rate}% ซื้อ 10,000 บาท ประหยัดภาษีแค่ประมาณ ${baht(10000*rate/100)} แต่เงินถูกล็อกอย่างน้อย 5 ปี ซื้อเฉพาะเงินที่ตั้งใจเก็บยาวอยู่แล้วก็พอ`);
+  else pts.push(`ทุก 10,000 บาทที่ซื้อเพิ่ม ประหยัดภาษีได้ประมาณ ${baht(10000*rate/100)} (อัตราภาษีขั้นสูงสุด ${rate}%)`);
+  if(age>=50)pts.push(`อายุ ${age} ปี RMF น่าสนใจกว่า เพราะอีกไม่นานก็ครบอายุ 55 และถือครบ 5 ปี ขายได้โดยไม่ผิดเงื่อนไข ทั้งยังเลือกกองหุ้นต่างประเทศได้`);
+  else if(age>0)pts.push(`อายุ ${age} ปี RMF จะล็อกเงินถึงอายุ 55 (อีก ${55-age} ปี) ส่วน ThaiESG ล็อกแค่ 5 ปี ถ้าอยากได้เงินคืนเร็ว เลือก ThaiESG · ถ้าเป็นเงินเกษียณจริงจังและอยากกระจายไปหุ้นต่างประเทศ เลือก RMF · ใช้ทั้งสองได้เพราะเป็นคนละเพดาน`);
+  else pts.push(`ใส่<span class="link" onclick="showTaxForm()">อายุ</span>เพิ่ม แอปจะช่วยเลือกระหว่าง RMF (ล็อกถึงอายุ 55) กับ ThaiESG (ล็อก 5 ปี) ได้แม่นขึ้น`);
+  if(rmfL!=null&&esgL!=null&&rmfL+esgL>0)pts.push(`ถ้าซื้อเต็มสิทธิ์ที่เหลือ (RMF ${baht(rmfL)} + ThaiESG ${baht(esgL)}) จะประหยัดภาษีเพิ่มได้ไม่เกินประมาณ ${baht((rmfL+esgL)*rate/100)} (ตัวเลขจริงอาจน้อยกว่านี้ เพราะเมื่อลดหย่อนมาก เงินได้สุทธิจะลดลงไปอยู่ขั้นภาษีที่ต่ำกว่า)`);
+  const pick=(t,L)=>L.length?`<div class="small" style="margin:8px 0 4px;font-weight:600;color:var(--text2)">${t}</div>`+L.map(f=>`<div class="kv" style="cursor:pointer" onclick="showFundDB(${f.i})"><span>${esc(f.c)}<div class="small">${assetLabel(f.a)} · เสี่ยง ${riskTxt(f.rs)}${f.r["3y"]!=null?" · 3 ปี "+pctN(f.r["3y"])+"/ปี":""}</div></span><span>${f.ter}%</span></div>`).join(""):"";
+  return `<div class="advice"><div class="lbl" style="margin-bottom:6px">💡 คำแนะนำสำหรับคุณ</div>${pts.map(p=>`<div class="ap">• ${p}</div>`).join("")}
+    ${FDB?`<details style="margin-top:8px"><summary>กองลดหย่อนค่าธรรมเนียมต่ำ (ข้อมูล ก.ล.ต.)</summary>${pick("RMF หุ้นต่างประเทศ",cheapTaxFunds("RMF","global_equity"))}${pick("RMF ตราสารหนี้",cheapTaxFunds("RMF","bond"))}${pick("ThaiESG / ThaiESGX",cheapTaxFunds("ESG",null))}<div class="cost" style="margin-top:6px">เรียงตามค่าใช้จ่ายรวมที่เก็บจริง ตัวเลขขวาคือค่าใช้จ่ายรวมต่อปี ไม่ใช่คำแนะนำให้ซื้อ ดูความเสี่ยงและผลตอบแทนก่อนตัดสินใจ</div></details>`:""}</div>`;
+}
 const SD_ASSUMP={conservative:4,moderate:7,balanced:9,aggressive:13};
 function goalPlan(g){
   const model=(getProfile()||{}).model||"moderate",ret=RETURN_ASSUMP[model];
@@ -1860,6 +1920,7 @@ function viewPlan(){
 
   <div class="sec"><span class="ic">🧾</span>ลดหย่อนภาษี ปีภาษี ${TAX.year}</div>
   ${beYear()!==TAX.year?`<div class="banner warn" style="cursor:default">กฎที่แสดงเป็นของปีภาษี ${TAX.year} ตอนนี้เป็นปี ${beYear()} ควรตรวจกฎปีปัจจุบันก่อนใช้</div>`:""}
+  ${taxCountdown(tc)}
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="lbl">ประหยัดภาษีได้ประมาณ</div><div style="font-size:26px;font-weight:700;color:var(--accent2)">${baht(tc.save)}</div><div class="small">จากยอดลดหย่อน ${baht(tc.deduct)} ที่อัตราภาษี ${s.taxRate}%</div></div><button class="mini" onclick="showTaxForm()">แก้ไขยอด</button></div>
     <div class="hr"></div>
@@ -1867,8 +1928,10 @@ function viewPlan(){
       <div class="cost" style="margin-top:4px">${t.RMF>tc.rmfLimit?"เกินเพดาน ส่วนเกินลดหย่อนไม่ได้":"ซื้อได้อีก "+cap(tc.rmfLeft)}${t.PVD>0?" · หักกองทุนเกษียณอื่น "+baht(t.PVD)+" แล้ว":""}</div></div>
     <div class="arow"><div class="atop"><span class="aname">${gl("esg","ThaiESG และ ThaiESGX")}</span><span class="apct">${baht(t.ThaiESG)} <span style="color:var(--text3);font-weight:500">/ ${tc.inc>0?cap(tc.esgLimit):"สูงสุด "+baht(TAX.esgCap)}</span></span></div>${bar(t.ThaiESG,tc.esgLimit===Infinity?TAX.esgCap:tc.esgLimit)}
       <div class="cost" style="margin-top:4px">${t.ThaiESG>tc.esgLimit?"เกินเพดาน ส่วนเกินลดหย่อนไม่ได้":"ซื้อได้อีก "+cap(tc.esgLeft)} · เงินใหม่ของสองกองนี้ใช้เพดานร่วมกัน</div></div>
+    ${(()=>{const a=taxFromTx();return a.n&&(Math.round(a.RMF)!==Math.round(t.RMF)||Math.round(a.ThaiESG)!==Math.round(t.ThaiESG))?`<div class="banner info" style="cursor:default;margin:4px 0 10px"><span>จากรายการซื้อในแอปปีนี้: RMF ${baht(a.RMF)} · ThaiESG ${baht(a.ThaiESG)}</span><button class="mini" style="margin-left:6px" onclick="useTaxFromTx()">ใช้ยอดนี้</button></div>`:"";})()}
     ${tc.inc>0?"":`<div class="small" style="margin:2px 0 10px">ใส่เงินได้ต่อปีใน <span class="link" onclick="showTaxForm()">แก้ไขยอด</span> เพื่อคิดเพดาน ${TAX.pct}% ของเงินได้ให้ตรงขึ้น</div>`}
     <div class="f" style="margin-top:6px"><div class="fl">อัตราภาษีขั้นสูงสุดของคุณ</div><select id="tax-rate" onchange="setSettings({taxRate:+this.value});render()">${[5,10,15,20,25,30,35].map(r=>`<option value="${r}" ${s.taxRate===r?"selected":""}>${r}%</option>`).join("")}</select></div>
+    ${taxAdvice(tc)}
     <details><summary>เงื่อนไขสำคัญของปีภาษี ${TAX.year}</summary><div class="mdx" style="margin-top:8px;font-size:13px"><ul>
       <li><b>RMF</b> ลดหย่อนได้ไม่เกิน ${TAX.pct}% ของเงินได้ และเมื่อรวมกองทุนสำรองเลี้ยงชีพ กบข. และประกันบำนาญ ต้องไม่เกิน ${baht(TAX.rmfCap)} ถืออย่างน้อย 5 ปีและขายได้เมื่ออายุครบ 55 ปี</li>
       <li><b>ThaiESG และ ThaiESGX</b> เงินลงทุนใหม่รวมกันไม่เกิน ${TAX.pct}% ของเงินได้ และไม่เกิน ${baht(TAX.esgCap)} ถืออย่างน้อย 5 ปีนับจากวันที่ซื้อแต่ละครั้ง</li>
@@ -1921,7 +1984,8 @@ function saveDca(id){
 function showTaxForm(){
   const t=getTax(), s=getSettings();
   showSheet(`<h3>ยอดลดหย่อนปีภาษี ${TAX.year}</h3>
-    <div class="f"><div class="fl">เงินได้ทั้งปี (บาท) ใช้คิดเพดาน ${TAX.pct}%</div><input id="t-income" inputmode="decimal" value="${s.income||""}" placeholder="ไม่บังคับ เช่น 900000"></div>
+    <div class="row"><div class="f"><div class="fl">เงินได้ทั้งปี (บาท)</div><input id="t-income" inputmode="decimal" value="${s.income||""}" placeholder="เช่น 900000"></div>
+      <div class="f" style="max-width:110px"><div class="fl">อายุ (ปี)</div><input id="t-age" inputmode="numeric" value="${s.age||""}" placeholder="เช่น 40"></div></div>
     <div class="f"><div class="fl">ซื้อ RMF ปีนี้</div><input id="t-RMF" inputmode="decimal" value="${t.RMF||""}" placeholder="0"></div>
     <div class="f"><div class="fl">ซื้อ ThaiESG และ ThaiESGX ปีนี้ (เงินใหม่ รวมกัน)</div><input id="t-ThaiESG" inputmode="decimal" value="${t.ThaiESG||""}" placeholder="0"></div>
     <div class="f"><div class="fl">กองทุนสำรองเลี้ยงชีพ กบข. ประกันบำนาญ ปีนี้</div><input id="t-PVD" inputmode="decimal" value="${t.PVD||""}" placeholder="0"></div>
@@ -1929,7 +1993,7 @@ function showTaxForm(){
 }
 function saveTax(){
   LS.set(K.tax,{year:TAX.year,RMF:num($("t-RMF").value),ThaiESG:num($("t-ThaiESG").value),PVD:num($("t-PVD").value)});
-  setSettings({income:num($("t-income").value)});closeSheet();render();toast("บันทึกยอดแล้ว");
+  setSettings({income:num($("t-income").value),age:Math.round(num($("t-age").value))||0});closeSheet();render();toast("บันทึกยอดแล้ว");
 }
 async function askTax(){
   const out=$("tax-out");out.innerHTML=loadingBox("กำลังค้นเงื่อนไขภาษีล่าสุด...");
