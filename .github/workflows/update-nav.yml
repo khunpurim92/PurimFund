@@ -1,0 +1,38 @@
+name: Update NAV (SEC)
+
+# ดึง NAV ล่าสุดทุกวันทำการ เวลา 21:43 น. ไทย (หลัง บลจ. ประกาศ NAV) → data/nav.json
+# แอปใช้อัปเดตมูลค่าพอร์ตอัตโนมัติ · กดรันเองได้ที่แท็บ Actions → Update NAV (SEC) → Run workflow
+on:
+  schedule:
+    - cron: "43 14 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-funds
+  cancel-in-progress: false
+
+jobs:
+  nav:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch NAV from SEC Open Data
+        env:
+          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
+        run: node scripts/fetch-nav.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/nav.json
+          if git diff --cached --quiet; then echo "NAV ไม่เปลี่ยน"; exit 0; fi
+          git commit -q -m "Update NAV from SEC ($(date -u +%Y-%m-%d))"
+          git pull --rebase --autostash -q || { echo "::error title=git pull failed::"; exit 1; }
+          git push -q || { echo "::error title=git push failed::"; exit 1; }

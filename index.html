@@ -341,6 +341,16 @@ details[open] summary::after{content:" ▴";}
 .fnotes{font-size:13px;line-height:1.6;color:var(--text2);border-top:1px solid var(--border);padding:9px 0 4px;display:flex;flex-direction:column;gap:5px;}
 .advice{margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:var(--bg3);font-size:13.5px;line-height:1.65;}
 .advice .ap{margin:3px 0;}
+.repcard{cursor:pointer;}
+.repgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+.repgrid .k{font-size:12px;color:var(--text3);} .repgrid .v{font-size:16px;font-weight:700;}
+.coach{border-color:var(--amber);background:var(--card);}
+.cstep{font-size:13.5px;line-height:1.65;padding:8px 0;border-top:1px solid var(--border);}
+.cstep b{display:block;font-size:13px;color:var(--amber);}
+.orders{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);}
+.ord{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13.5px;}
+.otag{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;flex-shrink:0;}
+.otag.sell{background:var(--red-bg);color:var(--red);} .otag.buy{background:var(--teal-bg);color:var(--teal);}
 .imp{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:12px;margin-bottom:10px;}
 </style>
 </head>
@@ -356,7 +366,7 @@ details[open] summary::after{content:" ▴";}
    ข้อมูลเก็บในเบราว์เซอร์ (localStorage) · AI ผ่าน Claude API
 ═══════════════════════════════════════════════════════ */
 
-const APP_VERSION="2026.12.25.2"; // เปลี่ยนทุกครั้งที่อัปไฟล์ใหม่ — ใช้ตรวจว่ามีเวอร์ชันใหม่
+const APP_VERSION="2026.12.25.3"; // เปลี่ยนทุกครั้งที่อัปไฟล์ใหม่ — ใช้ตรวจว่ามีเวอร์ชันใหม่
 const MODEL="claude-sonnet-5-5";
 const PRICE={in:2,out:10,search:0.01};   // USD ต่อ 1M token / ต่อการค้น 1 ครั้ง (Sonnet 5.5)
 const PRICES={"claude-haiku-5-5":{in:0.1,out:0.5,search:0.01}}; // Haiku 5.5 (prompt ≤100K token) ตรวจ ธ.ค. 2569
@@ -373,7 +383,7 @@ const LS={
 const K={
   key:"fp_key",profile:"fp_profile",goals:"fp_goals",dca:"fp_dca",tax:"fp_tax",
   holdings:"fp2_holdings",info:"fp2_fundinfo",settings:"fp2_settings",usage:"fp2_usage",
-  check:"fp2_check",chat:"fp2_chat",starter:"fp2_starter",migrated:"fp2_migrated",sellers:"fp2_sellers",tx:"fp3_tx",hist:"fp3_hist"
+  check:"fp2_check",chat:"fp2_chat",starter:"fp2_starter",migrated:"fp2_migrated",sellers:"fp2_sellers",tx:"fp3_tx",hist:"fp3_hist",watch:"fp4_watch",changes:"fp4_changes"
 };
 const DEFAULT_SETTINGS={theme:"dark",budget:200,reviewMonths:6,lastReview:null,lossAlert:10,taxRate:10,chatSearch:false,checkSearch:false,friend:true,myBrokers:[],income:0};
 const getSettings=()=>({...DEFAULT_SETTINGS,...LS.get(K.settings,{})});
@@ -518,7 +528,13 @@ const errBox=e=>`<div class="ai"><div class="mdx">${esc(aiError(e))}</div></div>
 
 /* ════════════ HOLDINGS & PORTFOLIO ════════════ */
 const getHoldings=()=>LS.get(K.holdings,[]);
-const setHoldings=h=>{LS.set(K.holdings,h);recordSnapshot();};
+let NAVMAP=null;
+const navNow=h=>NAVMAP?NAVMAP[String(h.cls||h.code||"").toUpperCase()]||null:null;
+/* แก้มูลค่าเอง → ตั้ง NAV อ้างอิงใหม่ เพื่อให้การอัปเดตอัตโนมัติครั้งถัดไปนับจากยอดที่ผู้ใช้ใส่ */
+const setHoldings=(h,fromNav)=>{
+  if(!fromNav){const old=new Map(getHoldings().map(x=>[x.id,x]));h=h.map(x=>{const o=old.get(x.id);if(!o||o.value!==x.value||o.cls!==x.cls){const n=navNow(x);return {...x,nav:n?{v:n[0],d:n[1]}:null};}return x;});}
+  LS.set(K.holdings,h);recordSnapshot();
+};
 const getInfo=()=>LS.get(K.info,{});
 const infoOf=code=>dbInfo(code)||getInfo()[String(code||"").toUpperCase()]||null;
 
@@ -542,6 +558,7 @@ async function loadFundDB(){
     });
     FDB={updated:j.updated,agents:j.agents,agentCount:cnt,funds:j.funds,byKey};
     fdbState="ok";
+    try{checkFundChanges();}catch(_){}
   }catch(e){fdbState="missing";}
   if(["funds","settings","plan","home"].includes(state.tab)&&!$("overlay"))render();
   return FDB;
@@ -610,6 +627,7 @@ function reviewDue(){const s=getSettings();if(!getHoldings().length)return false
 function buildAlerts(){
   const port=computePortfolio(), s=getSettings(), out=[];
   if(!port.items.length)return out;
+  out.push(...changeAlerts());
   rebalanceRows().forEach(r=>{
     const d=r.curPct-r.target;
     if(Math.abs(d)<DRIFT)return;
@@ -621,7 +639,7 @@ function buildAlerts(){
   else if(daysSince(port.oldest)>STALE_DAYS)out.push({c:"var(--text3)",t:"มูลค่าพอร์ตไม่ได้อัปเดตนาน",s:`บางกองอัปเดตล่าสุด ${fmtDate(port.oldest)} · แคปหน้าจอพอร์ตจากแอปธนาคารเพื่ออัปเดตได้`});
   { const n=new Date(), tc=taxCalc(), left=(tc.rmfLeft===Infinity?0:tc.rmfLeft)+(tc.esgLeft===Infinity?0:tc.esgLeft);
     if((n.getMonth()===11||(n.getMonth()===10&&n.getDate()>=15))&&tc.inc>0&&left>0&&s.taxRate>5)
-      out.unshift({c:taxDaysLeft()<=10?"var(--red)":"var(--amber)",t:`ลดหย่อนภาษี: เหลือ ${taxDaysLeft()} วันถึงสิ้นปี`,s:`ยังซื้อ RMF/ThaiESG ได้อีก ${baht(left)} ประหยัดภาษีได้ราว ${baht(left*s.taxRate/100)} · บลจ. มักปิดรับก่อน 31 ธ.ค. ดูที่แท็บ วางแผน`}); }
+      out.unshift({c:taxDaysLeft()<=10?"var(--red)":"var(--amber)",t:`ลดหย่อนภาษี: เหลือ ${taxDaysLeft()} วันถึงสิ้นปี`,s:`ยังซื้อ RMF/ThaiESG ได้อีก ${baht(left)} ทุก 10,000 บาทประหยัดภาษีราว ${baht(100*s.taxRate)} · บลจ. มักปิดรับก่อน 31 ธ.ค. ดูที่แท็บ วางแผน`}); }
   const u=monthUsage();
   if(s.budget>0&&u.thb>=s.budget*0.8)out.push({c:"var(--amber)",t:"ค่า AI ใกล้ครบวงเงินเดือนนี้",s:`ใช้ไป ${baht(u.thb)} จาก ${baht(s.budget)}`});
   return out;
@@ -994,14 +1012,16 @@ function viewHome(){
 function viewOverview(port,due){
   const s=getSettings(), alerts=buildAlerts();
   return `
+  ${viewCoach(port)}
   ${due?`<div class="banner info" onclick="setHomeTab('health','checkup')">🩺 ${s.lastReview?"ถึงรอบตรวจสุขภาพพอร์ตแล้ว":"ยังไม่เคยตรวจสุขภาพพอร์ต"} แตะเพื่อตรวจ</div>`:""}
   ${alerts.length?`<div class="sec"><span class="ic">🔔</span>แจ้งเตือน</div>${alerts.map(a=>`<div class="alert"><div class="dot" style="background:${a.c}"></div><div><div class="at">${a.t}</div><div class="as">${a.s}</div></div></div>`).join("")}`:""}
+  ${viewReportCard()}
   <div class="sec"><span class="ic">📐</span>สัดส่วนเทียบเป้าหมาย</div>
   <div class="card">${viewAllocation(port)}</div>
   <div class="sec" id="rebal"><span class="ic">⚖️</span>${gl("rebal","ปรับสมดุล")}</div>
   <div class="card">
     <div class="f"><div class="fl">มีเงินจะลงเพิ่มไหม (ไม่บังคับ)</div><input id="rb-extra" inputmode="decimal" placeholder="เช่น 20000 แล้วแอปจะแบ่งไปเติมส่วนที่ขาด" value="${state.rbExtra||""}"></div>
-    <div id="rb-out">${viewRebalance(state.rbExtra)}</div>
+    <div id="rb-out">${viewRebalance(state.rbExtra)+viewOrders(state.rbExtra)}</div>
   </div>
   <div class="sec"><span class="ic">💼</span>กองทุนในพอร์ต <span class="more" onclick="showHoldingForm()">＋ เพิ่ม</span></div>
   <div class="card" style="padding:4px 16px">${port.items.map(i=>{const w=port.totalValue>0?i.value/port.totalValue*100:0;return `
@@ -1010,11 +1030,12 @@ function viewOverview(port,due){
       <div style="flex:1;min-width:0"><div class="hn">${esc(i.code)}</div><div class="hs">${assetLabel(i.asset)} · ${Math.round(w)}% ของพอร์ต</div><div class="wbar"><i style="width:${w}%;background:${assetColor(i.asset)}"></i></div></div>
       <div><div class="hv num">${baht(i.value)}</div><div class="hp num ${i.pl>=0?"up":"down"}">${pct(i.plPct)}</div></div>
     </div>`;}).join("")}</div>
-  <div class="small" style="text-align:center;margin-top:6px">นัดตรวจครั้งถัดไป ${fmtDate(nextReviewDate())} · <span class="link" onclick="downloadICS()">เพิ่มลงปฏิทิน</span></div>`;
+  <button class="btn gho full" style="margin-top:12px" onclick="copyForClaude()">📋 คัดลอกพอร์ตไปถามใน Claude <span class="cost">ไม่เสียค่า API</span></button>
+  <div class="small" style="text-align:center;margin-top:8px">นัดตรวจครั้งถัดไป ${fmtDate(nextReviewDate())} · <span class="link" onclick="downloadICS()">เพิ่มลงปฏิทิน</span></div>`;
 }
 function bindHome(){
   const x=$("rb-extra");
-  if(x)x.oninput=()=>{state.rbExtra=num(x.value);$("rb-out").innerHTML=viewRebalance(state.rbExtra);};
+  if(x)x.oninput=()=>{state.rbExtra=num(x.value);$("rb-out").innerHTML=viewRebalance(state.rbExtra)+viewOrders(state.rbExtra);};
   const t=$("chk-search");
   if(t)t.onchange=()=>{setSettings({checkSearch:t.checked});const c=$("chk-cost");if(c)c.textContent=t.checked?"≈ ฿5–9 ต่อครั้ง":"≈ ฿0.5–1 ต่อครั้ง";};
 }
@@ -1383,6 +1404,7 @@ function showHoldingForm(id,preset){
     <div class="f"><div class="fl">ประเภทสินทรัพย์</div><select id="hf-asset">${assetOptions(v.asset||"th_equity")}</select></div>
     <div class="row"><div class="f"><div class="fl">เงินที่ลงไป (บาท)</div><input id="hf-inv" inputmode="decimal" value="${h?h.invested:""}" placeholder="10000"></div>
       <div class="f"><div class="fl">มูลค่าตอนนี้ (บาท)</div><input id="hf-val" inputmode="decimal" value="${h?h.value:""}" placeholder="ว่าง = เท่าเงินลงทุน"></div></div>
+    ${LS.get(K.goals,[]).length?`<div class="f"><div class="fl">ใช้กับเป้าหมาย (ไม่บังคับ)</div><select id="hf-goal"><option value="">ไม่ระบุ</option>${LS.get(K.goals,[]).map(g=>`<option value="${g.id}" ${v.goal===g.id?"selected":""}>${esc(g.name)}</option>`).join("")}</select></div>`:""}
     <div class="err" id="hf-err"></div>
     <button class="btn pri full" style="margin-top:8px" onclick="saveHolding('${h?h.id:""}')">${h?"บันทึก":"เพิ่มเข้าพอร์ต"}</button>
     ${h?`<button class="btn dan full" style="margin-top:8px" onclick="deleteHolding('${h.id}')">ลบออกจากพอร์ต</button>`:""}`);
@@ -1450,6 +1472,7 @@ function saveHolding(id){
   if(val<=0)val=inv;
   let hs=getHoldings();
   const rec={code,name:$("hf-name").value.trim(),asset:$("hf-asset").value,invested:inv,value:val,updatedAt:todayStr()};
+  if($("hf-goal"))rec.goal=$("hf-goal").value||null;
   if(id){
     const old=hs.find(x=>x.id===id);
     if(old&&Math.round(inv-old.invested)!==0)addTx({code,type:"adj",amount:Math.round(inv-old.invested)});
@@ -1480,6 +1503,7 @@ function showHoldingDetail(id){
       <div class="kv"><span>กำไร/ขาดทุน</span><span class="num ${h.pl>=0?"up":"down"}">${bahtS(h.pl)} (${pct(h.plPct)})</span></div>
       <div class="kv"><span>ประเภท</span><span>${assetLabel(h.asset)}</span></div>
       <div class="kv"><span>อัปเดตมูลค่า</span><span>${fmtDate(h.updatedAt==="2000-01-01"?null:h.updatedAt)}</span></div>
+      ${navStatus(h)}
     </div>
     <div class="row" style="margin-bottom:10px"><button class="btn pri flex" onclick="showTxForm('buy','${esc(h.code)}')">＋ ซื้อเพิ่ม</button><button class="btn gho flex" onclick="showTxForm('sell','${esc(h.code)}')">－ ขาย</button></div>
     ${(()=>{const tx=getTx().filter(t=>t.code===h.code).reverse();return tx.length?`<details><summary>รายการของกองนี้ (${tx.length})</summary><div style="margin-top:6px">${tx.slice(0,12).map(t=>txRow(t,false)).join("")}</div></details><div style="height:10px"></div>`:"";})()}
@@ -1584,7 +1608,8 @@ function viewAI(){
     <div class="cbody" id="cbody">${msgs.length?msgs.map(viewMsg).join(""):`<div style="text-align:center;margin:auto 0;padding:16px 10px">
       <div style="font-size:42px;margin-bottom:8px">${s.friend?"🙋":"🤖"}</div><div style="font-size:17px;font-weight:700;margin-bottom:6px">${s.friend?"ถามได้ทุกเรื่อง ไม่มีคำถามไหนโง่":"ที่ปรึกษาการลงทุนส่วนตัว"}</div>
       <div class="muted">${s.friend?"เพื่อนคนนี้เห็นพอร์ตจริงของคุณ จะอธิบายด้วยภาษาง่ายๆ และยกตัวอย่างจากเงินของคุณเอง":"AI เห็นพอร์ตจริงของคุณ ถามได้ทั้งเรื่องกองทุน การปรับพอร์ต ภาษี หรือศัพท์ที่ไม่เข้าใจ"}</div>
-      <button class="learnbtn" onclick="showLearn()"><span>📚</span><span><b>คลังคำถามมือใหม่</b><br><span class="small">ค่าธรรมเนียม ภาษีกองนอก RMF ตลาดลง · อ่านฟรี ไม่ใช้ AI</span></span></button></div>`}
+      <button class="learnbtn" onclick="showLearn()"><span>📚</span><span><b>คลังคำถามมือใหม่</b><br><span class="small">ค่าธรรมเนียม ภาษีกองนอก RMF ตลาดลง · อ่านฟรี ไม่ใช้ AI</span></span></button>
+      <div class="small" style="margin-top:12px"><span class="link" onclick="copyForClaude()">📋 หรือคัดลอกพอร์ตไปถามในแอป Claude</span> (ไม่เสียค่า API)</div></div>`}
       ${last&&last.role==="ai"&&!last.err&&!state.chatBusy?`<div class="follow">${FOLLOW.map((f,i)=>`<button onclick="chatSend(FOLLOW[${i}][1])">${f[0]}</button>`).join("")}</div>`:""}
       ${state.chatBusy?`<div class="msg ai"><div class="av">${s.friend?"🙋":"🤖"}</div><div class="bub"><div class="dots"><span></span><span></span><span></span></div></div></div>`:""}</div>
     ${!msgs.length?`<div class="qchips">${qk.map((q,i)=>`<button class="qchip" onclick="chatSend(${s.friend?"FRIEND_QUICK":"QUICK"}[${i}])">${q}</button>`).join("")}</div>`:""}
@@ -1855,9 +1880,9 @@ function taxAdvice(tc){
 }
 const SD_ASSUMP={conservative:4,moderate:7,balanced:9,aggressive:13};
 function goalPlan(g){
-  const model=(getProfile()||{}).model||"moderate",ret=RETURN_ASSUMP[model];
+  const model=goalModel(g),ret=RETURN_ASSUMP[model];
   const r=ret/100/12,n=Math.max(1,Math.round(g.years*12));
-  const fvCur=(g.current||0)*Math.pow(1+r,n), need=g.target-fvCur;
+  const fvCur=goalCurrent(g)*Math.pow(1+r,n), need=g.target-fvCur;
   const pmt=need<=0?0:need*r/(Math.pow(1+r,n)-1);
   return {pmt,ret};
 }
@@ -1865,14 +1890,14 @@ function goalPlan(g){
 function seeded(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const simCache=new Map();
 function simGoal(g){
-  const model=(getProfile()||{}).model||"moderate", mu=RETURN_ASSUMP[model]/100, sd=SD_ASSUMP[model]/100;
+  const model=goalModel(g), cur0=goalCurrent(g), mu=RETURN_ASSUMP[model]/100, sd=SD_ASSUMP[model]/100;
   const hasSave=g.saving!=null&&g.saving!=="", save=hasSave?num(g.saving):goalPlan(g).pmt, n=Math.max(1,Math.round(g.years*12));
-  const key=[model,g.target,g.current||0,Math.round(save),n].join("|");
+  const key=[model,g.target,cur0,Math.round(save),n].join("|");
   if(simCache.has(key))return simCache.get(key);
   let s=7;for(const ch of String(g.id||g.name))s=(s*31+ch.charCodeAt(0))|0;
   const R=seeded(s), N=400, out=[], mm=mu/12, ms=sd/Math.sqrt(12);
   for(let p=0;p<N;p++){
-    let v=g.current||0;
+    let v=cur0;
     for(let m=0;m<n;m++){const z=Math.sqrt(-2*Math.log(R()||1e-9))*Math.cos(2*Math.PI*R());v=Math.max(0,v*(1+mm+ms*z))+save;}
     out.push(v);
   }
@@ -1887,12 +1912,12 @@ function dcaBuy(id){
   render();toast("บันทึกซื้อ "+d.code+" "+baht(num(d.amount))+" แล้ว");
 }
 function viewGoal(g){
-  const {pmt,ret}=goalPlan(g), p=Math.min(100,(g.current||0)/g.target*100), sim=simGoal(g);
+  const {pmt,ret}=goalPlan(g), gc=goalCurrent(g), p=Math.min(100,gc/g.target*100), sim=simGoal(g);
   const ok=sim.hasSave?num(g.saving)>=pmt*0.97:null;
   const mx=Math.max(sim.p90,g.target)*1.06, X=v=>Math.max(0,Math.min(100,v/mx*100));
   const pc=sim.prob>=70?"g":sim.prob>=40?"a":"r";
   return `<div class="card" onclick="showGoalForm('${g.id}')" style="cursor:pointer">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0"><div style="font-size:16px;font-weight:700">${esc(g.name)}</div><div class="small">${baht(g.current||0)} จาก ${baht(g.target)} ภายใน ${g.years} ปี</div></div>
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0"><div style="font-size:16px;font-weight:700">${esc(g.name)}</div><div class="small">${baht(gc)} จาก ${baht(g.target)} ภายใน ${g.years} ปี</div>${goalMixNote(g)}</div>
       ${ok===null?"":`<span class="tag ${ok?"g":"a"}">${ok?"ตรงแผน":"ต้องออมเพิ่ม"}</span>`}</div>
     <div class="track" style="margin:10px 0 10px"><div class="fill" style="width:${p}%;background:var(--accent)"></div></div>
     <div class="muted">ต้องลงทุนเดือนละ <b style="color:var(--text);font-weight:700">${baht(pmt)}</b>${ok===false?` ตอนนี้ลงอยู่ ${baht(num(g.saving))}`:""}</div>
@@ -1900,7 +1925,7 @@ function viewGoal(g){
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl">ถ้าลงทุนเดือนละ ${baht(sim.save)}</div><span class="tag ${pc}">โอกาสถึงเป้า ≈ ${Math.round(sim.prob)}%</span></div>
     <div class="range" aria-hidden="true"><div class="rt"></div><div class="rf" style="left:${X(sim.p10)}%;width:${Math.max(1,X(sim.p90)-X(sim.p10))}%"></div><div class="rm" style="left:${X(sim.p50)}%"></div><div class="rg" style="left:${X(g.target)}%"></div></div>
     <div class="rleg"><div><div class="k">กรณีแย่</div><div class="v">${bahtC(sim.p10)}</div></div><div><div class="k">กรณีกลาง</div><div class="v">${bahtC(sim.p50)}</div></div><div><div class="k">กรณีดี</div><div class="v">${bahtC(sim.p90)}</div></div></div>
-    <div class="cost" style="margin-top:8px">ขีดตั้งคือเป้าหมาย · จำลองจากผลตอบแทนเฉลี่ย ${ret}% ต่อปี ผันผวน ±${sim.sd}% ตามโปรไฟล์ ${profileLabel()} · เป็นการประมาณ ไม่ใช่การรับประกัน</div>
+    <div class="cost" style="margin-top:8px">ขีดตั้งคือเป้าหมาย · จำลองจากผลตอบแทนเฉลี่ย ${ret}% ต่อปี ผันผวน ±${sim.sd}% ตามแบบ${MODEL_LABEL[goalModel(g)]}${goalModel(g)!==((getProfile()||{}).model||"moderate")?" (ลดความเสี่ยงลงเพราะเหลือเวลา "+g.years+" ปี)":""} · เป็นการประมาณ ไม่ใช่การรับประกัน</div>
   </div>`;
 }
 function viewPlan(){
@@ -1940,7 +1965,8 @@ function viewPlan(){
     </ul></div><div class="cost" style="margin-top:6px">ตรวจกฎล่าสุดเมื่อ ${TAX.checked} จากประกาศที่ บลจ. และสื่อการเงินสรุปไว้ ควรยืนยันกับกรมสรรพากรก่อนยื่นภาษี</div></details>
     <button class="btn gho full" style="margin-top:12px" onclick="askTax()">🤖 ถาม AI เรื่องแผนภาษีปีนี้ <span class="cost">≈ ฿2–4</span></button>
     <div id="tax-out"></div>
-  </div>`;
+  </div>
+  ${viewMoney()}`;
 }
 function showGoalForm(id){
   const g=id?LS.get(K.goals,[]).find(x=>x.id===id):null;
@@ -1948,7 +1974,7 @@ function showGoalForm(id){
     <div class="f"><div class="fl">ชื่อเป้าหมาย</div><input id="g-name" value="${esc(g?g.name:"")}" placeholder="เช่น เกษียณ, ดาวน์บ้าน"></div>
     <div class="row"><div class="f"><div class="fl">เงินเป้าหมาย (บาท)</div><input id="g-target" inputmode="decimal" value="${g?g.target:""}" placeholder="1000000"></div>
     <div class="f"><div class="fl">ภายในกี่ปี</div><input id="g-years" inputmode="decimal" value="${g?g.years:""}" placeholder="10"></div></div>
-    <div class="row"><div class="f"><div class="fl">มีอยู่แล้ว (บาท)</div><input id="g-current" inputmode="decimal" value="${g?g.current||"":""}" placeholder="0"></div>
+    <div class="row"><div class="f"><div class="fl">มีอยู่แล้ว (บาท)</div><input id="g-current" inputmode="decimal" value="${g?g.current||"":""}" placeholder="0" ${g&&goalHoldings(g).length?`disabled title="คำนวณจากกองที่ผูกไว้"`:""}></div>
     <div class="f"><div class="fl">ลงทุนอยู่เดือนละ</div><input id="g-saving" inputmode="decimal" value="${g&&g.saving!=null?g.saving:""}" placeholder="ไม่บังคับ"></div></div>
     <div class="err" id="g-err"></div>
     <button class="btn pri full" onclick="saveGoal('${g?g.id:""}')">บันทึกเป้าหมาย</button>
@@ -2050,7 +2076,8 @@ function viewSettings(){
   <div class="card">
     ${fdbState==="ok"?`<div class="kv"><span>จำนวนกองทุน</span><span>${FDB.funds.length.toLocaleString()} กอง</span></div><div class="kv"><span>ผู้สนับสนุนการขาย</span><span>${FDB.agents.length.toLocaleString()} ราย</span></div><div class="kv"><span>อัปเดตล่าสุด</span><span>${fmtDate((FDB.updated||"").slice(0,10))}</span></div>`
       :`<div class="muted">${fdbState==="missing"?"ยังไม่มีข้อมูล — รอระบบดึงข้อมูลรอบแรก":"กำลังโหลด..."}</div>`}
-    <div class="small" style="margin-top:8px">อัปเดตอัตโนมัติวันที่ 2 ของทุกเดือน ผ่าน GitHub Actions · ไม่เสียค่า AI</div>
+    ${navInfo?`<div class="kv"><span>NAV รายวัน</span><span>${navInfo.count.toLocaleString()} ชนิดหน่วย · ${fmtDate(navInfo.asOf)}</span></div>`:""}
+    <div class="small" style="margin-top:8px">ข้อมูลกองอัปเดตวันที่ 2 ของทุกเดือน และ NAV อัปเดตทุกวันทำการ ผ่าน GitHub Actions · ไม่เสียค่า AI</div>
   </div>
 
   <div class="sec"><span class="ic">👤</span>โปรไฟล์ความเสี่ยง</div>
@@ -2059,7 +2086,8 @@ function viewSettings(){
   <div class="sec"><span class="ic">💾</span>สำรองและย้ายข้อมูล</div>
   <div class="card">
     <div class="muted" style="margin-bottom:10px">ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ ส่งออกไฟล์ไว้เป็นระยะ และนำเข้าเพื่อย้ายไปมือถือ/คอมอีกเครื่อง (ไฟล์ไม่มี API key)</div>
-    <div class="row"><button class="btn gho flex" onclick="exportData()">⬇️ ส่งออก</button><button class="btn gho flex" onclick="const f=$('file-json');f.value='';f.click()">⬆️ นำเข้า</button></div>
+    <button class="btn pri full" style="margin-bottom:8px" onclick="showTransfer()">🔗 ย้ายไปเครื่องอื่นด้วยลิงก์</button>
+    <div class="row"><button class="btn gho flex" onclick="exportData()">⬇️ ส่งออกไฟล์</button><button class="btn gho flex" onclick="const f=$('file-json');f.value='';f.click()">⬆️ นำเข้าไฟล์</button></div>
   </div>
 
   <div class="sec"><span class="ic">🔄</span>เวอร์ชันแอป</div>
@@ -2075,7 +2103,7 @@ function viewSettings(){
   <button class="btn dan full" onclick="resetAll()">🗑️ ล้างข้อมูลทั้งหมด</button>`;
 }
 function saveKey(){const k=$("api-key").value.trim();LS.set(K.key,k);render();toast(k?"✅ บันทึก API key แล้ว":"ลบ API key แล้ว");}
-const BACKUP_KEYS=["profile","holdings","info","goals","dca","tax","settings","check","starter","chat","sellers","tx","hist"];
+const BACKUP_KEYS=["profile","holdings","info","goals","dca","tax","settings","check","starter","chat","sellers","tx","hist","watch","changes"];
 function exportData(){
   const data={};BACKUP_KEYS.forEach(k=>data[k]=LS.get(K[k],null));
   downloadFile("fundplan-backup-"+todayStr()+".json",JSON.stringify({app:"FundPlan",version:2,exportedAt:new Date().toISOString(),data},null,1),"application/json");
@@ -2100,6 +2128,303 @@ function downloadICS(){
   const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FundPlan//TH","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:fundplan-review-"+d+"@fundplan","DTSTAMP:"+now,"DTSTART;VALUE=DATE:"+d,"SUMMARY:🩺 ตรวจสุขภาพพอร์ตกองทุน (FundPlan)","DESCRIPTION:เปิด FundPlan แล้วกด ตรวจสุขภาพพอร์ต","BEGIN:VALARM","TRIGGER:PT9H","ACTION:DISPLAY","DESCRIPTION:ถึงรอบตรวจพอร์ตกองทุนแล้ว","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
   downloadFile("fundplan-review-"+nextReviewDate()+".ics",ics,"text/calendar");
   toast("📅 เปิดไฟล์เพื่อเพิ่มลงปฏิทิน");
+}
+
+
+/* ════════════ v4: คัดลอกไป Claude · รายงานรายเดือน · เตือนกองเปลี่ยน · โค้ชตลาดลง ·
+   คำสั่งรายกอง · เป้าหมายผูกกอง · เงินสำรอง/โปะบ้าน · NAV อัตโนมัติ · ย้ายเครื่อง ════════════ */
+
+/* ── 1) คัดลอกพอร์ตไปถามใน Claude (ใช้แพ็กเกจ Claude ที่มีอยู่ ไม่เสียค่า API) ── */
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true;}
+  catch(e){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok;}catch(_){return false;}}
+}
+function portfolioPrompt(extra){
+  return "ฉันใช้แอป FundPlan ติดตามพอร์ตกองทุนรวมไทย ช่วยเป็นที่ปรึกษาการลงทุนที่เป็นกลาง อธิบายง่ายๆ ยกตัวอย่างเป็นตัวเลขบาท และบอกตรงๆ ถ้าข้อมูลไม่พอ\n\n"+portfolioContext()+(extra?"\n"+extra+"\n":"")+"\nคำถามของฉัน: ";
+}
+async function copyForClaude(extra){
+  const t=portfolioPrompt(extra), ok=await copyText(t);
+  showSheet(`<h3>${ok?"คัดลอกพอร์ตแล้ว ✓":"คัดลอกข้อความด้านล่าง"}</h3>
+    <div class="muted" style="margin-bottom:12px">${ok?"เปิด Claude แล้ววาง (กดค้าง → วาง) จากนั้นพิมพ์คำถามต่อท้ายได้เลย ใช้แพ็กเกจ Claude ที่คุณมี ไม่หักค่า API ในแอปนี้":"เครื่องนี้ไม่อนุญาตให้คัดลอกอัตโนมัติ กดค้างที่ข้อความเพื่อเลือกทั้งหมด"}</div>
+    ${ok?"":`<textarea style="width:100%;height:260px;font-size:12.5px" readonly>${esc(t)}</textarea>`}
+    <a class="btn pri full" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="https://claude.ai/new" target="_blank" rel="noopener">เปิด Claude</a>
+    <div class="cost" style="margin-top:8px">ข้อความมีมูลค่าพอร์ตและรายชื่อกองของคุณ แต่ไม่มี API key</div>`);
+}
+
+/* ── 3) รายงานประจำเดือน (คำนวณในเครื่อง ฟรี) ── */
+const thMonth=ym=>{const [y,m]=ym.split("-").map(Number);return TH_M[m-1]+" "+(y+543);};
+function monthReport(ym){
+  const h=LS.get(K.hist,[]);if(!h.length)return null;
+  const start=ym+"-01", next=addMonths(start,1);
+  const inM=h.filter(e=>e.d>=start&&e.d<next);if(!inM.length)return null;
+  const before=h.filter(e=>e.d<start), a=before.length?before[before.length-1]:inM[0], b=inM[inM.length-1];
+  if(a===b&&!before.length)return {ym,partial:true,end:b.v,start:b.v,flow:0,gain:0,ret:null,first:b.d};
+  const cf=e=>e.c??e.i, flow=cf(b)-cf(a), gain=b.v-a.v-flow, base=a.v+flow/2;
+  const tx=getTx().filter(t=>t.date>=start&&t.date<next);
+  const buy=tx.filter(t=>t.type==="buy"||t.type==="open").reduce((s,t)=>s+t.amount,0), sell=tx.filter(t=>t.type==="sell").reduce((s,t)=>s+t.amount,0);
+  const y0=h.filter(e=>e.d<ym.slice(0,4)+"-01-01"), ya=y0.length?y0[y0.length-1]:h[0], yflow=cf(b)-cf(ya), ygain=b.v-ya.v-yflow, ybase=ya.v+yflow/2;
+  const dca=LS.get(K.dca,[]), dcaDoneN=dca.filter(d=>tx.some(t=>t.type==="buy"&&t.code===d.code)).length;
+  return {ym,start:a.v,end:b.v,flow,gain,ret:base>0?gain/base*100:null,buy,sell,ytdGain:ygain,ytdRet:ybase>0?ygain/ybase*100:null,dca:dca.length,dcaDone:dcaDoneN,first:!before.length?a.d:null,asOf:b.d};
+}
+function reportMonths(){const h=LS.get(K.hist,[]);return [...new Set(h.map(e=>e.d.slice(0,7)))].reverse().slice(0,12);}
+function reportText(r){
+  const port=computePortfolio(), fc=freeCheck(port), drift=rebalanceRows().filter(x=>Math.abs(x.curPct-x.target)>=DRIFT);
+  let t=`[รายงานเดือน ${thMonth(r.ym)} จาก FundPlan] มูลค่าต้นเดือน ${baht(r.start)} → ${baht(r.end)} (ณ ${r.asOf||"-"}) · เงินเติมสุทธิ ${bahtS(r.flow)} · กำไรจากการลงทุน ${bahtS(r.gain)}${r.ret!=null?" ("+pct(r.ret)+")":""}`;
+  if(r.ytdRet!=null)t+=` · ตั้งแต่ต้นปี ${bahtS(r.ytdGain)} (${pct(r.ytdRet)})`;
+  if(r.dca)t+=` · DCA ทำแล้ว ${r.dcaDone}/${r.dca} กอง`;
+  if(fc.wter!=null)t+=` · ค่าใช้จ่ายกองเฉลี่ย ${fc.wter.toFixed(2)}%/ปี ≈ ${baht(fc.feeBaht)}/ปี`;
+  if(drift.length)t+=` · สัดส่วนเพี้ยน: ${drift.map(x=>assetLabel(x.asset)+" "+Math.round(x.curPct)+"% (เป้า "+x.target+"%)").join(", ")}`;
+  return t;
+}
+function viewReportCard(){
+  const ms=reportMonths();if(!ms.length)return "";
+  const cur=monthKey(), d=new Date().getDate(), prev=addMonths(cur+"-01",-1).slice(0,7);
+  const showPrev=d<=10&&ms.includes(prev)&&getSettings().reportSeen!==prev;
+  const ym=showPrev?prev:ms[0], r=monthReport(ym);if(!r)return "";
+  return `<div class="card repcard" onclick="showReport('${ym}')" role="button">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="lbl">📅 สรุปเดือน ${thMonth(ym)}${ym===cur?" (ถึงตอนนี้)":""}</div>${showPrev?'<span class="tag p">ใหม่</span>':'<span class="link" style="font-size:13px">ดูรายงาน</span>'}</div>
+    ${r.partial?`<div class="small" style="margin-top:6px">เริ่มเก็บประวัติเมื่อ ${fmtDate(r.first)} รายงานจะสมบูรณ์เมื่อมีข้อมูลหลายวัน</div>`:`<div class="repgrid"><div><div class="k">กำไรจากการลงทุน</div><div class="v ${r.gain>=0?"up":"down"}">${bahtS(r.gain)}${r.ret!=null?` <span class="small">${pct(r.ret)}</span>`:""}</div></div><div><div class="k">เงินเติมสุทธิ</div><div class="v">${bahtS(r.flow)}</div></div></div>`}
+  </div>`;
+}
+function showReport(ym){
+  const ms=reportMonths();ym=ym||ms[0];const r=monthReport(ym);if(!r)return;
+  if(ym!==monthKey())setSettings({reportSeen:ym});
+  const port=computePortfolio(), fc=freeCheck(port), drift=rebalanceRows().filter(x=>Math.abs(x.curPct-x.target)>=DRIFT), tc=taxCalc();
+  const row=(k,v)=>`<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+  showSheet(`<h3>รายงานเดือน ${thMonth(ym)}</h3>
+    ${ms.length>1?`<div class="lcats">${ms.slice(0,6).map(m=>`<button class="${m===ym?"on":""}" onclick="showReport('${m}')">${thMonth(m)}</button>`).join("")}</div>`:""}
+    ${r.partial?`<div class="muted">เริ่มเก็บประวัติมูลค่าเมื่อ ${fmtDate(r.first)} · อัปเดตมูลค่าพอร์ตเป็นระยะ แล้วรายงานจะมีตัวเลขครบ</div>`:`
+    <div class="card" style="padding:4px 14px">
+      ${row(r.first?"มูลค่าเริ่มเก็บ ("+fmtDate(r.first)+")":"มูลค่าสิ้นเดือนก่อน",baht(r.start))}
+      ${row("มูลค่าล่าสุด"+(r.asOf?" ("+fmtDate(r.asOf)+")":""),baht(r.end))}
+      ${row("ซื้อ / ขายในเดือน",`${baht(r.buy)} / ${baht(r.sell)}`)}
+      ${row(gl("ret","กำไรจากการลงทุน"),`<span class="${r.gain>=0?"up":"down"}">${bahtS(r.gain)}${r.ret!=null?" ("+pct(r.ret)+")":""}</span>`)}
+      ${r.ytdRet!=null?row("ตั้งแต่ต้นปี",`<span class="${r.ytdGain>=0?"up":"down"}">${bahtS(r.ytdGain)} (${pct(r.ytdRet)})</span>`):""}
+      ${r.dca?row("แผน DCA",`ทำแล้ว ${r.dcaDone}/${r.dca} กอง`):""}
+    </div>`}
+    <div class="sec" style="margin-top:12px"><span class="ic">🩺</span>ภาพรวมตอนนี้</div>
+    <div class="card" style="padding:4px 14px">
+      ${row("สุขภาพพอร์ต",`ผ่าน ${fc.pass}/${fc.total} ข้อ`)}
+      ${fc.wter!=null?row("ค่าใช้จ่ายกองทุน",`${fc.wter.toFixed(2)}%/ปี ≈ ${baht(fc.feeBaht)}/ปี`):""}
+      ${row("สัดส่วนเทียบเป้า",drift.length?drift.map(x=>`${assetLabel(x.asset)} ${x.curPct>x.target?"เกิน":"ขาด"} ${Math.round(Math.abs(x.curPct-x.target))}%`).join(", "):"ตรงเป้า")}
+      ${tc.inc>0?row("ลดหย่อนภาษีปีนี้",`ใช้ไป ${baht(tc.deduct)} · ซื้อได้อีก ${baht((tc.rmfLeft===Infinity?0:tc.rmfLeft)+(tc.esgLeft===Infinity?0:tc.esgLeft))}`):""}
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn gho flex" onclick="copyForClaude(reportText(monthReport('${ym}')))">📋 คัดลอกไป Claude</button><button class="btn pri flex" onclick="closeSheet();askFriend('ช่วยสรุปรายงานเดือนนี้ให้แบบเข้าใจง่าย บอกว่าดีหรือน่าห่วงตรงไหน และเดือนหน้าควรทำอะไร\\n'+reportText(monthReport('${ym}')))">🙋 ให้เพื่อนสรุป</button></div>
+    <div class="cost" style="margin-top:8px">คำนวณในเครื่องจากประวัติมูลค่าที่บันทึกไว้ ฟรี · "ให้เพื่อนสรุป" ≈ ฿0.05</div>`);
+}
+
+/* ── 2) เตือนเมื่อกองที่ถือเปลี่ยน (เทียบข้อมูล ก.ล.ต. รอบใหม่กับรอบก่อน ฟรี) ── */
+function watchSnap(f){return {ter:f.ter,rs:f.rs||null,fr:(feeOf(f,/Front-end/i)||{}).v??null,lag:!!lagInfo(f),at:(FDB.updated||"").slice(0,10)};}
+function checkFundChanges(){
+  if(!FDB)return;
+  const W=LS.get(K.watch,{}), C=LS.get(K.changes,[]), today=todayStr();let dirty=false;
+  [...new Set(getHoldings().map(h=>h.code))].forEach(code=>{
+    const f=dbFund(code), prev=W[code];
+    if(!f){if(prev&&!prev.missing){C.push({id:uid(),d:today,code,t:`${code} ไม่อยู่ในรายชื่อกองทุนของ ก.ล.ต. รอบล่าสุด`,s:"กองอาจเลิก ควบรวม หรือเปลี่ยนชื่อ ตรวจกับแอปที่ซื้อ"});W[code]={...prev,missing:true};dirty=true;}return;}
+    const n=watchSnap(f);
+    if(!prev||prev.missing){W[code]=n;dirty=true;return;}
+    if(prev.at===n.at)return;
+    const m=[];
+    if(prev.ter!=null&&n.ter!=null&&n.ter-prev.ter>=0.1)m.push(`ค่าใช้จ่ายรวมขึ้นจาก ${prev.ter}% เป็น ${n.ter}% ต่อปี`);
+    else if(prev.ter!=null&&n.ter!=null&&prev.ter-n.ter>=0.1)m.push(`ค่าใช้จ่ายรวมลดจาก ${prev.ter}% เหลือ ${n.ter}% ต่อปี`);
+    if(prev.rs&&n.rs&&prev.rs!==n.rs)m.push(`ระดับความเสี่ยงเปลี่ยนจาก ${riskTxt(prev.rs)} เป็น ${riskTxt(n.rs)}`);
+    if(prev.fr!=null&&n.fr!=null&&n.fr>prev.fr)m.push(`ค่าธรรมเนียมขายขึ้นเป็น ${n.fr}%`);
+    if(!prev.lag&&n.lag)m.push(`ผลตอบแทนแพ้ค่าเฉลี่ยกลุ่มต่อเนื่อง ${lagInfo(f).per}`);
+    if(m.length)C.push({id:uid(),d:today,code,t:`${code}: ${m[0]}`,s:(m.slice(1).join(" · ")||"จากข้อมูล factsheet รอบล่าสุดของ ก.ล.ต.")});
+    W[code]=n;dirty=true;
+  });
+  if(dirty){LS.set(K.watch,W);LS.set(K.changes,C.slice(-30));}
+}
+function dismissChange(id){LS.set(K.changes,LS.get(K.changes,[]).map(c=>c.id===id?{...c,x:1}:c));render();}
+function changeAlerts(){return LS.get(K.changes,[]).filter(c=>!c.x&&daysSince(c.d)<=60).map(c=>({c:"var(--accent2)",t:esc(c.t),s:esc(c.s)+` · <span class="link" onclick="event.stopPropagation();dismissChange('${c.id}')">รับทราบ</span>`}));}
+
+/* ── 8) โค้ชตอนตลาดลง ── */
+function drawdown(){
+  const h=LS.get(K.hist,[]);if(h.length<2)return null;
+  let idx=1,peak=1,peakD=h[0].d;
+  for(let k=1;k<h.length;k++){const F=(h[k].c??h[k].i)-(h[k-1].c??h[k-1].i), base=h[k-1].v;if(base>0)idx*=Math.max(0,(h[k].v-F)/base);if(idx>peak){peak=idx;peakD=h[k].d;}}
+  return {dd:(idx/peak-1)*100,peakD};
+}
+function viewCoach(port){
+  const d=drawdown(), s=getSettings(), model=(getProfile()||{}).model||"moderate", bad=SD_ASSUMP[model]*2;
+  const dd=d?d.dd:0, totalLoss=port.totalPLPct;
+  if(!(dd<=-7||totalLoss<=-s.lossAlert))return "";
+  const drop=dd<=-7?-dd:-totalLoss, m=s.money||{}, months=num(m.expense)>0?num(m.cash)/num(m.expense):null;
+  const dcaTotal=LS.get(K.dca,[]).reduce((a,x)=>a+num(x.amount),0);
+  const under=rebalanceRows().filter(r=>r.diff>Math.max(500,port.totalValue*0.01)).slice(0,2);
+  return `<div class="card coach">
+    <div style="font-weight:700;font-size:15.5px">🌧️ พอร์ตลดลง ${drop.toFixed(1)}% ${dd<=-7?"จากจุดสูงสุดเมื่อ "+fmtDate(d.peakD):"จากเงินที่ลงทุน"}</div>
+    <div class="muted" style="margin:4px 0 10px">หายใจลึกๆ ก่อน นี่คือสิ่งที่ควรรู้</div>
+    <div class="cstep"><b>ปกติไหม</b> พอร์ตแบบ${profileLabel()}อาจลงได้ราว ${bad}% ในปีที่แย่ ${drop<=bad?"ตอนนี้ยังอยู่ในกรอบที่คาดไว้":"ตอนนี้ลงมากกว่าที่คาดไว้ ควรทบทวนว่ากองไหนลงหนักผิดปกติ"}</div>
+    <div class="cstep"><b>อย่าเพิ่งขายเพราะตกใจ</b> ขายตอนนี้คือทำให้ขาดทุนเป็นเงินจริง และอาจพลาดช่วงตลาดฟื้น${months!=null?` · เงินสำรองของคุณพอใช้ ${months.toFixed(1)} เดือน${months<6?" ซึ่งยังน้อย ถ้าต้องใช้เงิน ให้ใช้ก้อนนี้ก่อนขายกองทุน":""}`:""}</div>
+    <div class="cstep"><b>ทำตามแผน</b> ${dcaTotal?`ลง DCA ต่อเดือนละ ${baht(dcaTotal)} ตามเดิม ช่วงนี้ได้หน่วยราคาถูก`:"ถ้ามีเงินเย็น ทยอยลงเท่าๆ กันทุกเดือนดีกว่าลงทีเดียว"}${under.length?` · ส่วนที่ขาดตอนนี้คือ ${under.map(r=>assetLabel(r.asset)+" "+baht(r.diff)).join(", ")}`:""}</div>
+    <div class="row" style="margin-top:10px"><button class="btn gho flex" onclick="showLearn('down')">📚 อ่านต่อ</button><button class="btn pri flex" onclick="askFriend('พอร์ตฉันลดลง ${drop.toFixed(1)}% ฉันกังวล ควรทำอะไรหรือไม่ควรทำอะไร')">🙋 คุยกับเพื่อน</button></div>
+  </div>`;
+}
+
+/* ── 7) คำสั่งปรับสมดุลรายกอง ── */
+const isTaxHolding=h=>["RMF","ThaiESG","SSF"].includes(taxTypeOf(h.code));
+function cheapIn(asset){
+  if(!FDB)return [];
+  let L=FDB.funds.filter(f=>f.a===asset&&!f.tax&&f.ter!=null&&f.r["3y"]!=null);
+  const mine=mineIdxSet();if(mine.size){const m=L.filter(f=>f.sa.some(i=>mine.has(i)));if(m.length>=2)L=m;}
+  return L.sort((a,b)=>a.ter-b.ter).slice(0,2);
+}
+function fundOrders(extra){
+  const rows=rebalanceRows(extra||0), port=computePortfolio(), tol=Math.max(500,port.totalValue*0.01), orders=[], notes=[];
+  rows.forEach(r=>{
+    const amt=extra>0?r.buy:r.diff;
+    if(extra>0?amt<1:Math.abs(amt)<tol)return;
+    const inCls=port.items.filter(h=>h.asset===r.asset&&!isTaxHolding(h));
+    if(amt<0){
+      const tot=inCls.reduce((s,h)=>s+h.value,0);
+      if(!tot){notes.push(`${assetLabel(r.asset)} เกินเป้าเพราะกองผสมหรือกองลดหย่อน ไม่ต้องขาย ให้หยุดซื้อเพิ่มส่วนนี้แทน`);return;}
+      inCls.forEach(h=>{const a=Math.min(h.value,-amt*h.value/tot);if(a>=1)orders.push({type:"sell",code:h.code,amt:a,amc:(dbFund(h.code)||{}).amc});});
+    }else{
+      const t=inCls.map(h=>({h,f:dbFund(h.code)})).sort((a,b)=>((a.f&&a.f.ter)??9)-((b.f&&b.f.ter)??9))[0];
+      if(t)orders.push({type:"buy",code:t.h.code,amt,amc:t.f&&t.f.amc,asset:r.asset});
+      else orders.push({type:"buy",code:null,amt,asset:r.asset,sugg:cheapIn(r.asset)});
+    }
+  });
+  orders.filter(o=>o.type==="sell").forEach(s=>{const b=orders.find(o=>o.type==="buy"&&o.code&&o.amc&&o.amc===s.amc);if(b)s.sw=b.code;});
+  if(port.items.some(isTaxHolding))notes.push("กอง RMF/ThaiESG/SSF ไม่อยู่ในคำสั่งขาย เพราะขายก่อนครบเงื่อนไขจะเสียสิทธิภาษี ถ้าจะปรับ ให้สับเปลี่ยนไปกองลดหย่อนประเภทเดียวกัน");
+  return {orders:orders.sort((a,b)=>(a.type==="sell"?0:1)-(b.type==="sell"?0:1)),notes};
+}
+function viewOrders(extra){
+  const {orders,notes}=fundOrders(extra);if(!orders.length&&!notes.length)return "";
+  return `<div class="orders"><div class="lbl" style="margin-bottom:4px">📝 ทำตามนี้ (รายกอง)</div>
+    ${orders.map(o=>`<div class="ord"><span class="otag ${o.type}">${o.type==="sell"?"ขาย":"ซื้อ"}</span><div style="flex:1;min-width:0">${o.code?`<b>${esc(o.code)}</b>`:`กอง${assetLabel(o.asset)} เช่น ${o.sugg.length?o.sugg.map(f=>`<span class="link" onclick="showFundDB(${f.i})">${esc(f.c)}</span> (${f.ter}%)`).join(" หรือ "):"(ยังไม่มีในพอร์ต)"}`}${o.sw?`<div class="small">สับเปลี่ยนไป ${esc(o.sw)} ได้ในคำสั่งเดียว (บลจ. เดียวกัน)</div>`:""}</div><span class="num" style="font-weight:700">≈ ${baht(o.amt)}</span></div>`).join("")}
+    ${notes.map(n=>`<div class="small" style="margin-top:6px">• ${n}</div>`).join("")}
+    <div class="cost" style="margin-top:6px">ซื้อเพิ่มในกองที่ค่าใช้จ่ายต่ำสุดของประเภทนั้นที่คุณมีอยู่ ถ้ายังไม่มี แนะนำกองค่าธรรมเนียมต่ำจากคลัง ก.ล.ต.${(getSettings().myBrokers||[]).length?" ที่ซื้อผ่านช่องทางของคุณได้":""}</div></div>`;
+}
+
+/* ── 6) เป้าหมายผูกกับกองในพอร์ต ── */
+const MODEL_ORDER=["conservative","moderate","balanced","aggressive"];
+const goalHoldings=g=>getHoldings().filter(h=>h.goal===g.id);
+function goalCurrent(g){const L=goalHoldings(g);return L.length?L.reduce((s,h)=>s+h.value,0):(g.current||0);}
+function goalModel(g){
+  const p=(getProfile()||{}).model||"moderate", cap=g.years<3?"conservative":g.years<5?"moderate":g.years<10?"balanced":"aggressive";
+  return MODEL_ORDER[Math.min(MODEL_ORDER.indexOf(p),MODEL_ORDER.indexOf(cap))];
+}
+const eqShare=a=>(a.th_equity||0)+(a.global_equity||0);
+function goalMixNote(g){
+  const L=goalHoldings(g);if(!L.length)return "";
+  const tot=L.reduce((s,h)=>s+h.value,0);if(tot<=0)return "";
+  const cur=effectiveAlloc(L), eq=eqShare(cur)/tot*100, tgt=eqShare(MODELS[goalModel(g)]);
+  const msg=eq-tgt>15?`หุ้น ${Math.round(eq)}% สูงเกินไปสำหรับเป้าหมายที่เหลือ ${g.years} ปี (ควรราว ${tgt}%) ถ้าตลาดลงช่วงใกล้ใช้เงิน อาจไม่ทันฟื้น`:tgt-eq>15?`หุ้น ${Math.round(eq)}% ต่ำกว่าที่เป้าหมาย ${g.years} ปีรับได้ (ราว ${tgt}%) อาจโตไม่ทันเป้า`:`สัดส่วนหุ้น ${Math.round(eq)}% เหมาะกับระยะเวลา ${g.years} ปี`;
+  return `<div class="small" style="margin-top:6px">🔗 ผูกกับ ${L.map(h=>esc(h.code)).join(", ")} · ${msg}</div>`;
+}
+
+/* ── 9) เงินสำรองฉุกเฉิน และ โปะบ้าน vs ลงทุน ── */
+function moneyCalc(){
+  const s=getSettings(), m=s.money||{}, exp=num(m.expense), cash=num(m.cash), loan=num(m.loan), rate=num(m.rate), rate2=num(m.rateAfter)||rate, extra=num(m.extra);
+  const model=(getProfile()||{}).model||"moderate", er=RETURN_ASSUMP[model], tr=s.taxRate/100;
+  const months=exp>0?cash/exp:null, need6=exp>0?Math.max(0,exp*6-cash):0;
+  const effOf=r=>{if(!(loan>0&&r>0))return null;const i=loan*r/100,ded=Math.min(100000,i);return (i-ded*tr)/loan*100;};
+  const eff=effOf(rate), eff2=effOf(rate2), longEff=eff2!=null?eff2:eff;
+  let verdict=null;
+  if(months!=null&&months<3)verdict={k:"cash",t:"สร้างเงินสำรองก่อน",d:`เงินสำรองพอใช้ ${months.toFixed(1)} เดือน ควรมีอย่างน้อย 6 เดือน (ขาดอีก ${baht(need6)}) เก็บในเงินฝากหรือกองตลาดเงินก่อน แล้วค่อยโปะบ้านหรือลงทุน`};
+  else if(longEff!=null){
+    const gap=er-longEff;
+    if(gap<1)verdict={k:"pay",t:"เอนไปทางโปะบ้าน",d:`ดอกเบี้ยบ้านหลังหักลดหย่อนราว ${longEff.toFixed(2)}% ใกล้หรือสูงกว่าผลตอบแทนที่คาดจากพอร์ต ${er}% โปะบ้านได้ผลแน่นอน ไม่มีความเสี่ยง`};
+    else if(gap>=2.5)verdict={k:"inv",t:"เอนไปทางลงทุน",d:`ผลตอบแทนที่คาด ${er}% สูงกว่าดอกเบี้ยบ้านหลังหักลดหย่อน ${longEff.toFixed(2)}% ค่อนข้างมาก แต่ผลตอบแทนไม่แน่นอน ต้องถือยาวและรับความผันผวนได้`};
+    else verdict={k:"mix",t:"แบ่งสองทาง",d:`ผลตอบแทนที่คาด ${er}% สูงกว่าดอกเบี้ยบ้าน ${longEff.toFixed(2)}% ไม่มาก แบ่งครึ่งโปะบ้าน ครึ่งลงทุน ได้ทั้งความแน่นอนและโอกาสเติบโต`};
+    if(months!=null&&months<6)verdict.d+=` · แต่เติมเงินสำรองให้ถึง 6 เดือนก่อน (ขาดอีก ${baht(need6)})`;
+  }
+  const n=120, fv=(r)=>{const i=r/100/12;return i>0?extra*((Math.pow(1+i,n)-1)/i):extra*n;};
+  return {m,exp,cash,loan,rate,rate2,extra,months,need6,eff,eff2,er,verdict,fvInv:extra>0?fv(er):null,fvPay:extra>0&&longEff!=null?fv(longEff):null};
+}
+function viewMoney(){
+  const c=moneyCalc(), has=c.exp>0||c.loan>0;
+  return `<div class="sec"><span class="ic">🏠</span>เงินสำรอง และ โปะบ้าน vs ลงทุน <span class="more" onclick="showMoneyForm()">${has?"แก้ไข":"＋ ใส่ข้อมูล"}</span></div>
+  <div class="card">${!has?`<div class="muted">ใส่ค่าใช้จ่ายต่อเดือน เงินสำรอง และเงินกู้บ้าน แอปจะบอกว่าเงินสำรองพอไหม และเงินเหลือแต่ละเดือนควรโปะบ้านหรือลงทุน (คำนวณในเครื่อง ฟรี)</div><button class="btn gho full" style="margin-top:10px" onclick="showMoneyForm()">ใส่ข้อมูล</button>`:`
+    ${c.months!=null?`<div class="arow"><div class="atop"><span class="aname">เงินสำรองฉุกเฉิน</span><span class="apct">${c.months.toFixed(1)} / 6 เดือน</span></div><div class="track"><div class="fill" style="width:${Math.min(100,c.months/6*100)}%;background:${c.months>=6?"var(--teal)":c.months>=3?"var(--amber)":"var(--red)"}"></div></div><div class="cost" style="margin-top:4px">${c.months>=6?"พอแล้ว เงินส่วนเกินนำไปโปะบ้านหรือลงทุนได้":"ขาดอีก "+baht(c.need6)+" ถึง 6 เดือน"}</div></div>`:""}
+    ${c.eff!=null?`<div class="kv"><span>ดอกเบี้ยบ้านตอนนี้</span><span>${c.rate}% <span class="small">(หลังลดหย่อน ≈ ${c.eff.toFixed(2)}%)</span></span></div>${c.rate2!==c.rate?`<div class="kv"><span>หลังหมดโปรฯ</span><span>${c.rate2}% <span class="small">(≈ ${c.eff2.toFixed(2)}%)</span></span></div>`:""}<div class="kv"><span>ผลตอบแทนที่คาดจากพอร์ต${profileLabel()}</span><span>${c.er}% ต่อปี</span></div>`:""}
+    ${c.verdict?`<div class="advice"><div style="font-weight:700;margin-bottom:2px">💡 ${c.verdict.t}</div>${c.verdict.d}</div>`:""}
+    ${c.fvInv!=null&&c.fvPay!=null?`<div class="small" style="margin-top:8px">ถ้าเงินเหลือเดือนละ ${baht(c.extra)} ต่อเนื่อง 10 ปี: ลงทุนอาจโตเป็นราว <b>${baht(c.fvInv)}</b> (ไม่แน่นอน) · โปะบ้านเทียบเท่าเงินออม <b>${baht(c.fvPay)}</b> (แน่นอน จากดอกเบี้ยที่ไม่ต้องจ่าย)</div>`:""}
+    <div class="cost" style="margin-top:8px">ดอกเบี้ยบ้านลดหย่อนภาษีได้ไม่เกิน 100,000 บาทต่อปี คิดที่อัตราภาษี ${getSettings().taxRate}% · ถ้าเพิ่งทำรีเทนชั่น ใส่อัตราช่วงโปรฯ และหลังหมดโปรฯ แยกกัน · ก่อนโปะ เช็กค่าปรับไถ่ถอนก่อนกำหนดกับธนาคาร</div>
+    <button class="btn gho full" style="margin-top:10px" onclick="askFriend('ช่วยคิดเรื่องเงินเหลือแต่ละเดือน ควรโปะบ้านหรือลงทุน จากข้อมูลนี้: ค่าใช้จ่าย ${baht(c.exp)}/เดือน เงินสำรอง ${baht(c.cash)} หนี้บ้าน ${baht(c.loan)} ดอกเบี้ย ${c.rate}%${c.rate2!==c.rate?" หลังหมดโปรฯ "+c.rate2+"%":""} เงินเหลือ ${baht(c.extra)}/เดือน')">🙋 คุยกับเพื่อนเรื่องนี้</button>`}
+  </div>`;
+}
+function showMoneyForm(){
+  const m=getSettings().money||{}, v=k=>m[k]||"";
+  showSheet(`<h3>เงินสำรอง และ เงินกู้บ้าน</h3><div class="muted" style="margin-bottom:12px">ใส่เท่าที่รู้ ช่องไหนไม่มีปล่อยว่าง ข้อมูลอยู่ในเครื่องนี้เท่านั้น</div>
+    <div class="row"><div class="f"><div class="fl">ค่าใช้จ่ายต่อเดือน</div><input id="m-expense" inputmode="decimal" value="${v("expense")}" placeholder="30000"></div>
+    <div class="f"><div class="fl">เงินสำรองที่มี</div><input id="m-cash" inputmode="decimal" value="${v("cash")}" placeholder="150000"></div></div>
+    <div class="f"><div class="fl">หนี้บ้านคงเหลือ</div><input id="m-loan" inputmode="decimal" value="${v("loan")}" placeholder="2500000"></div>
+    <div class="row"><div class="f"><div class="fl">ดอกเบี้ยตอนนี้ (%)</div><input id="m-rate" inputmode="decimal" value="${v("rate")}" placeholder="3.2"></div>
+    <div class="f"><div class="fl">หลังหมดโปรฯ (%)</div><input id="m-rateAfter" inputmode="decimal" value="${v("rateAfter")}" placeholder="ไม่บังคับ"></div></div>
+    <div class="f"><div class="fl">เงินเหลือที่จะโปะหรือลงทุนต่อเดือน</div><input id="m-extra" inputmode="decimal" value="${v("extra")}" placeholder="10000"></div>
+    <button class="btn pri full" onclick="saveMoney()">บันทึก</button>`);
+}
+function saveMoney(){const m={};["expense","cash","loan","rate","rateAfter","extra"].forEach(k=>{const x=num($("m-"+k).value);if(x>0)m[k]=x;});setSettings({money:m});closeSheet();render();toast("บันทึกแล้ว");}
+
+/* ── 5) NAV อัตโนมัติ: data/nav.json อัปเดตทุกวันทำการโดย GitHub Actions (ฟรี) ── */
+let navInfo=null;
+async function loadNav(){
+  try{
+    const r=await fetch("data/nav.json",{cache:"no-cache"});if(!r.ok)return;
+    const j=await r.json();if(!j.n||!Object.keys(j.n).length)return;NAVMAP={};Object.keys(j.n||{}).forEach(k=>NAVMAP[k.toUpperCase()]=j.n[k]);navInfo={updated:j.updated,asOf:j.asOf,count:Object.keys(NAVMAP).length};
+    applyNav();
+  }catch(e){}
+}
+function applyNav(){
+  if(!NAVMAP)return;
+  let n=0,last="",base=0;
+  const hs=getHoldings().map(h=>{
+    const x=navNow(h);if(!x||!(x[0]>0))return h;
+    if(!h.nav||!(h.nav.v>0)){base++;return {...h,nav:{v:x[0],d:x[1]}};}
+    if(x[1]<=h.nav.d)return h;
+    n++;last=x[1];
+    return {...h,value:Math.round(h.value*x[0]/h.nav.v*100)/100,nav:{v:x[0],d:x[1]},updatedAt:x[1]};
+  });
+  if(n||base){setHoldings(hs,true);if(n){toast(`อัปเดตมูลค่า ${n} กองตาม NAV วันที่ ${fmtDate(last)} แล้ว`);if(!$("overlay"))render();}}
+}
+function navStatus(h){
+  const x=navNow(h), f=dbFund(h.code);
+  if(x)return `<div class="kv"><span>NAV อัตโนมัติ</span><span>✓ ${x[0]} <span class="small">(${fmtDate(x[1])})</span></span></div>`;
+  if(!NAVMAP)return "";
+  if(f&&f.cls.length>1)return `<div class="banner info" style="cursor:default;margin-top:10px"><span>เลือกชนิดหน่วยที่ถือ เพื่อให้มูลค่าอัปเดตเองทุกวัน<select style="margin-top:8px" onchange="setHoldingCls('${h.id}',this.value)"><option value="">เลือกชนิดหน่วย</option>${f.cls.map(c=>`<option ${h.cls===c?"selected":""}>${esc(c)}</option>`).join("")}</select></span></div>`;
+  return `<div class="small" style="margin-top:8px">ยังไม่พบ NAV รายวันของรหัสนี้ มูลค่าต้องอัปเดตเอง</div>`;
+}
+function setHoldingCls(id,c){setHoldings(getHoldings().map(h=>h.id===id?{...h,cls:c||null}:h));closeSheet();render();toast(c?"ตั้งชนิดหน่วยแล้ว มูลค่าจะอัปเดตตาม NAV ตั้งแต่วันนี้":"ล้างชนิดหน่วยแล้ว");}
+
+/* ── 10) ย้ายข้อมูลไปเครื่องอื่นด้วยลิงก์ (ข้อมูลอยู่หลัง # จึงไม่ถูกส่งไปเซิร์ฟเวอร์) ── */
+const TRANSFER_KEYS=()=>BACKUP_KEYS.filter(k=>!["chat","info","sellers","check","starter"].includes(k));
+async function zip64(str){
+  const st=new Blob([str]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  const u=new Uint8Array(await new Response(st).arrayBuffer());let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function unzip64(t){
+  const b=atob(t.replace(/-/g,"+").replace(/_/g,"/")), u=Uint8Array.from(b,c=>c.charCodeAt(0));
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+}
+async function showTransfer(){
+  if(typeof CompressionStream==="undefined"){toast("เบราว์เซอร์นี้ยังไม่รองรับ ใช้ปุ่มส่งออกไฟล์แทน");return;}
+  const data={};TRANSFER_KEYS().forEach(k=>data[k]=LS.get(K[k],null));
+  const url=location.origin+location.pathname+"#fp="+await zip64(JSON.stringify({app:"FundPlan",v:4,at:todayStr(),data}));
+  window._fpLink=url;
+  showSheet(`<h3>ย้ายข้อมูลไปเครื่องอื่น</h3>
+    <div class="muted" style="margin-bottom:12px">ส่งลิงก์นี้ให้ตัวเอง (เช่น LINE Keep หรืออีเมลตัวเอง) แล้วเปิดบนอีกเครื่อง แอปจะถามก่อนนำเข้า ลิงก์มีข้อมูลพอร์ตทั้งหมด แต่ไม่มี API key และไม่มีประวัติแชท อย่าส่งให้คนอื่น</div>
+    <div class="card small" style="word-break:break-all;max-height:84px;overflow:hidden">${esc(url.slice(0,160))}…</div>
+    <div class="row" style="margin-top:10px"><button class="btn pri flex" onclick="copyText(window._fpLink).then(ok=>toast(ok?'คัดลอกลิงก์แล้ว':'คัดลอกไม่ได้'))">📋 คัดลอกลิงก์</button>${navigator.share?`<button class="btn gho flex" onclick="navigator.share({title:'FundPlan',url:window._fpLink}).catch(()=>{})">↗️ แชร์</button>`:""}</div>
+    <div class="cost" style="margin-top:8px">ลิงก์ยาว ${url.length.toLocaleString()} ตัวอักษร · เป็นการคัดลอกครั้งเดียว ไม่ใช่ซิงก์ต่อเนื่อง แก้ไขบนเครื่องไหน ต้องส่งลิงก์ใหม่ไปอีกเครื่อง</div>`);
+}
+function applyBackup(d,clearMissing){
+  (clearMissing?BACKUP_KEYS:Object.keys(d)).forEach(k=>{if(!K[k])return;if(d[k]!=null)LS.set(K[k],d[k]);else if(clearMissing)LS.del(K[k]);});
+  LS.set(K.migrated,true);migrate3();state.tab="home";state.homeTab="overview";render();
+}
+async function checkTransferLink(){
+  const m=location.hash.match(/^#fp=([A-Za-z0-9_-]+)/);if(!m)return;
+  try{history.replaceState(history.state,"",location.pathname+location.search);}catch(_){}
+  try{
+    const j=JSON.parse(await unzip64(m[1]));if(j.app!=="FundPlan"||!j.data)throw new Error("ลิงก์ไม่ถูกต้อง");
+    const hs=j.data.holdings||[], has=getHoldings().length;
+    window._fpIn=j.data;
+    showSheet(`<h3>นำเข้าข้อมูลจากอีกเครื่อง?</h3><div class="muted" style="margin-bottom:12px">ลิงก์สร้างเมื่อ ${fmtDate(j.at)} มีกองทุน ${hs.length} กอง มูลค่ารวม ${baht(hs.reduce((s,h)=>s+(h.value||0),0))}${has?` · <b style="color:var(--amber)">ข้อมูลพอร์ตในเครื่องนี้ (${has} กอง) จะถูกแทนที่</b>`:""} · API key และประวัติแชทของเครื่องนี้ยังอยู่</div>
+      <button class="btn pri full" onclick="applyBackup(window._fpIn,false);closeSheet();toast('นำเข้าข้อมูลแล้ว')">นำเข้า</button><button class="btn gho full" style="margin-top:8px" onclick="closeSheet()">ยกเลิก</button>`);
+  }catch(e){toast("เปิดลิงก์ย้ายข้อมูลไม่สำเร็จ: "+e.message);}
 }
 
 /* ════════════ BOOT ════════════ */
@@ -2145,6 +2470,8 @@ migrate();
 migrate3();
 render();
 loadFundDB();
+loadNav();
+checkTransferLink();
 </script>
 </body>
 </html>
